@@ -78,6 +78,7 @@ export default function Header() {
               <NavigationMenuItem>
                 <Link to="/products">
                   <NavigationMenuLink
+                    asChild
                     className={cn(
                       navigationMenuTriggerStyle(),
                       customTriggerStyle,
