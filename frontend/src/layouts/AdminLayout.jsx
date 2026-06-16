@@ -53,7 +53,7 @@ export default function AdminLayout() {
         <div className="flex flex-col flex-1 h-full overflow-hidden">
           <header className="h-16 bg-white border-6 border-slate-200 flex items-center justify-between px-6 flex-shrink-0">
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="p-2 bg-slate-50 border rounded-md">
+              <SidebarTrigger className="sm:hidden p-2 bg-slate-50 border rounded-md">
                 <div>Trang chu</div>
               </SidebarTrigger>
             </div>
