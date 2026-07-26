@@ -1,34 +1,37 @@
 export const FOOTER_DATA = [
   {
-    title: "Ve chung toi",
+    title: "Về chúng tôi",
     links: [
-      { label: "cau chuyen thuong hieu" },
-      { label: "he thong cua hang" },
-      { label: "tuyen dung" },
+      { label: "Câu chuyện thương hiệu", path: "/about" },
+      { label: "Hệ thống cửa hàng", path: "/stores" },
+      { label: "Tin tức & Blog", path: "/blog" },
+      { label: "Tuyển dụng", path: "/careers" },
     ],
   },
   {
-    title: "Chinh sach mua hang",
+    title: "Chính sách mua hàng",
     links: [
-      {
-        label: "Chinh sach bao hanh",
-      },
-      { label: "chinh sach doi tra" },
-      { label: "chinh sach giao hang" },
+      { label: "Chính sách bảo hành", path: "/policy/warranty" },
+      { label: "Chính sách đổi trả", path: "/policy/return" },
+      { label: "Chính sách giao hàng", path: "/policy/shipping" },
+      { label: "Chính sách bảo mật", path: "/policy/privacy" },
     ],
   },
   {
-    title: "Ho tro khach hang",
+    title: "Hỗ trợ khách hàng",
     links: [
-      {
-        label: "huong dan tra gop",
-      },
-      { label: "huong dan bao quan do go" },
-      { label: "cau hoi thuong gap" },
+      { label: "Hướng dẫn mua hàng", path: "/guide/shopping" },
+      { label: "Hướng dẫn bảo quản đồ gỗ", path: "/guide/care" },
+      { label: "Câu hỏi thường gặp", path: "/faq" },
+      { label: "Theo dõi đơn hàng", path: "/my-orders" },
     ],
   },
   {
-    title: "Lien he voi chung toi",
-    links: [{ lable: "hotline" }, { label: "email" }, { label: "dia chi" }],
+    title: "Liên hệ với chúng tôi",
+    links: [
+      { label: "Hotline: 1900 1234", path: "#" },
+      { label: "Email: cskh@vr-store.vn", path: "#" },
+      { label: "Địa chỉ: 123 Đường VR, Quận 1, TP.HCM", path: "#" }
+    ],
   },
 ];

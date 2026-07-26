@@ -1,0 +1,3 @@
+[2026-07-20T07:49:30.206Z] POST /api/upload - Bắt đầu xử lý multer
+[2026-07-20T07:49:30.477Z] Multer OK, body: {}, file: sofadabo.usdz
+[2026-07-20T07:49:30.478Z] Upload thành công: /uploads/sofadabo-1784533770212-681087857.usdz

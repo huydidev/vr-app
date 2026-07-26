@@ -10,62 +10,129 @@ import {
   SidebarMenuItem,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+
 export default function AdminLayout() {
   const linkStyle = ({ isActive }) =>
     cn(
-      "flex items-center gap-3 p-2 rounded-md text-sm font-medium transition-colors w-full",
+      "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all w-full",
       isActive
-        ? "bg-slate-950 text-white shadow-sm"
-        : "text-slate-700 hover:bg-slate-100",
+        ? "bg-blue-100 text-blue-900 shadow-sm"
+        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
     );
 
   return (
     <SidebarProvider>
-      <div className="flex h-screen w-screen overflow-hidden bg-slate-100 text-left">
-        {/* sidebar ở đây nè */}
+      <div className="flex h-screen w-screen overflow-hidden bg-slate-50 text-left font-sans">
+        
+        {/* Sidebar */}
         <Sidebar
           variant="sidebar"
           collapsible="icon"
-          className="!bg-white !border-slate-200/60"
+          className="!bg-white !border-r !border-slate-100 shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-20"
         >
-          <div className="p-6 font-bold text-lg border-b border-slate-100 text-slate-800 !bg-white">
+          <div className="p-6 font-extrabold text-2xl text-slate-900 !bg-white tracking-tight flex items-center gap-2">
+            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white text-lg shadow-md shadow-blue-600/20">
+              A
+            </div>
             Admin
           </div>
           <SidebarContent className="!bg-white">
             <SidebarGroup>
               <SidebarGroupContent>
-                <SidebarMenu className="p-2 space-y-1">
+                <SidebarMenu className="px-4 py-2 space-y-2">
                   <SidebarMenuItem>
-                    <NavLink className={linkStyle}>Tong quan</NavLink>
+                    <NavLink to="/admin" end className={linkStyle}>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+                      Tổng quan
+                    </NavLink>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <NavLink className={linkStyle}>San pham</NavLink>
+                    <NavLink to="/admin/products" className={linkStyle}>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                      Sản phẩm
+                    </NavLink>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <NavLink className={linkStyle}>Don hang</NavLink>
+                    <NavLink to="/admin/orders" className={linkStyle}>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+                      Đơn hàng
+                    </NavLink>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <NavLink to="/admin/customers" className={linkStyle}>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                      Khách hàng
+                    </NavLink>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <NavLink to="/admin/promotions" className={linkStyle}>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" /></svg>
+                      Khuyến mãi
+                    </NavLink>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <NavLink to="/admin/cms" className={linkStyle}>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-.586-1.414l-4.5-4.5A2 2 0 0012.586 3H12" /></svg>
+                      Nội dung (CMS)
+                    </NavLink>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <NavLink to="/admin/payments" className={linkStyle}>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+                      Thanh toán
+                    </NavLink>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <NavLink to="/admin/reports" className={linkStyle}>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                      Báo cáo
+                    </NavLink>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <NavLink to="/admin/settings" className={linkStyle}>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                      Cài đặt chung
+                    </NavLink>
                   </SidebarMenuItem>
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
           </SidebarContent>
         </Sidebar>
-        {/* ben phai cua ban ne */}
+
+        {/* Main Content */}
         <div className="flex flex-col flex-1 h-full overflow-hidden">
-          <header className="h-16 bg-white border-6 border-slate-200 flex items-center justify-between px-6 flex-shrink-0">
+          <header className="h-20 bg-white/80 backdrop-blur-xl border-b border-slate-100 flex items-center justify-between px-8 flex-shrink-0 z-10">
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="sm:hidden p-2 bg-slate-50 border rounded-md">
-                <div>Trang chu</div>
+              <SidebarTrigger className="sm:hidden p-2 bg-slate-50 border rounded-xl hover:bg-slate-100 transition-colors">
+                <svg className="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
               </SidebarTrigger>
+              <h2 className="text-xl font-bold text-slate-800 hidden md:block">Bảng điều khiển</h2>
             </div>
-            <div className="w-8 h-8 rounded-full bg-slate-300 flex items-center justify-center text-xs font-bold text-slate-600">
-              Avatar
+            <div className="flex items-center gap-4">
+
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-blue-100 border border-blue-200 flex items-center justify-center font-bold text-blue-700 shadow-sm">
+                  AD
+                </div>
+                <div className="hidden md:block">
+                  <p className="text-sm font-bold text-slate-900">Admin User</p>
+                  <p className="text-xs font-medium text-slate-500">Quản trị viên</p>
+                </div>
+              </div>
             </div>
           </header>
-          {/* Phan ruot trang */}
-          <main className="flex-1 p-6 overflow-auto">
-            <Outlet />
+          
+          <main className="flex-1 p-6 md:p-8 overflow-auto relative">
+            {/* Background pattern */}
+            <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:16px_16px] opacity-30 pointer-events-none"></div>
+            
+            <div className="relative z-10">
+              <Outlet />
+            </div>
           </main>
         </div>
+
       </div>
     </SidebarProvider>
   );

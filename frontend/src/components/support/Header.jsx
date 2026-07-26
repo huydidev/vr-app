@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -11,160 +11,197 @@ import {
 } from "@/components/ui/navigation-menu";
 import { cn } from "@/lib/utils";
 
-const CLIENT_NAVIGATION = [
-  {
-    title: "Danh mục nội thất",
-    type: "mega-menu",
-    banner: {
-      title: "Xu hướng 2026",
-      desc: "Nội thất gỗ tối giản",
-    },
-    items: [
-      {
-        name: "Phòng khách",
-        desc: "Sofa da, bàn trà, kệ tivi",
-        to: "/category/phong-khach",
-      },
-      {
-        name: "Phòng ngủ",
-        desc: "Giường ngủ, tủ quần áo",
-        to: "/category/phong-ngu",
-      },
-    ],
-  },
-  {
-    title: "Thương hiệu đối tác",
-    type: "mega-menu",
-    banner: {
-      title: "Premium Brands",
-      desc: "Sự kết hợp đỉnh cao",
-    },
-    items: [
-      {
-        name: "Brembo Luxury",
-        desc: "Nội thất cơ khí cao cấp",
-        to: "/brand/brembo",
-      },
-      {
-        name: "BBS Woodcraft",
-        desc: "Dòng sản phẩm gỗ giới hạn",
-        to: "/brand/bbs",
-      },
-    ],
-  },
-];
+import { useEffect } from "react";
 
 export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categories, setCategories] = useState([]);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/products`);
+        if (res.ok) {
+          const data = await res.json();
+          const cats = [...new Set(data.map((p) => p.danh_muc))];
+          setCategories(cats);
+        }
+      } catch (error) {
+        console.error("Lỗi khi tải danh mục:", error);
+      }
+    };
+    fetchCategories();
+  }, []);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/san-pham?q=${encodeURIComponent(searchQuery.trim())}`);
+    }
+  };
 
   const customTriggerStyle = cn(
-    "hover:!bg-transparent focus:!bg-transparent focus:!outline-none",
-    "hover:text-amber-800 transition-colors cursor-pointer select-none",
+    "hover:!bg-slate-50 focus:!bg-transparent focus:!outline-none",
+    "text-slate-700 hover:text-blue-700 transition-colors font-medium cursor-pointer select-none rounded-md px-4 py-2",
   );
 
   return (
     <>
-      <header className="h-16 border-b border-slate-100 bg-white/90 backdrop-blur-md sticky top-0 z-50 px-6 flex items-center justify-between">
-        <Link
-          to="/"
-          className="font-bold text-xl text-amber-950 tracking-tight"
-        >
-          Logo
-        </Link>
+      {/* Top bar */}
+      <div className="bg-[#1e3a8a] text-white text-xs font-medium py-2 text-center tracking-wide">
+        Miễn phí vận chuyển toàn quốc cho đơn hàng từ 5.000.000đ
+      </div>
 
-        <div className="hidden md:block">
-          <NavigationMenu>
-            <NavigationMenuList className="space-x-2">
-              <NavigationMenuItem>
-                <Link to="/products">
-                  <NavigationMenuLink
-                    asChild
-                    className={cn(
-                      navigationMenuTriggerStyle(),
-                      customTriggerStyle,
-                    )}
-                  >
-                    Trang chu
+      <header className="bg-white border-b border-gray-100 py-4 sticky top-0 z-50 shadow-sm">
+        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 lg:px-8 flex items-center justify-between gap-4">
+          
+          {/* Logo */}
+          <Link
+            to="/"
+            className="font-bold text-2xl text-slate-900 tracking-tight flex items-center gap-2 flex-none"
+          >
+            <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-white font-black text-lg">
+              V
+            </div>
+            VR-Store
+          </Link>
+
+          {/* Navigation Links (Desktop) */}
+          <div className="hidden lg:block flex-none">
+            <NavigationMenu>
+              <NavigationMenuList className="space-x-1">
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild className={cn(navigationMenuTriggerStyle(), "bg-transparent text-sm font-medium text-slate-700 hover:text-slate-900 px-3")}>
+                    <Link to="/">Trang chủ</Link>
                   </NavigationMenuLink>
-                </Link>
-              </NavigationMenuItem>
+                </NavigationMenuItem>
+                
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild className={cn(navigationMenuTriggerStyle(), "bg-transparent text-sm font-medium text-slate-700 hover:text-slate-900 px-3")}>
+                    <Link to="/blog">Tin tức</Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
 
-              {CLIENT_NAVIGATION.map((menu, idx) => (
-                <NavigationMenuItem key={idx}>
-                  <NavigationMenuTrigger className={customTriggerStyle}>
-                    {menu.title}
+                {/* Danh mục (Mega menu từ CSDL) */}
+                <NavigationMenuItem>
+                  <NavigationMenuTrigger className="bg-transparent text-sm font-medium text-slate-700 hover:text-slate-900 px-3">
+                    Danh mục
                   </NavigationMenuTrigger>
-
                   <NavigationMenuContent>
-                    <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] bg-white border border-slate-100 rounded-lg shadow-xl">
+                    <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] bg-white border border-gray-200 rounded shadow-lg">
                       <li className="row-span-3">
-                        <div className="flex h-full w-full select-none flex-col justify-end rounded-md bg-gradient-to-b from-amber-800 to-amber-950 p-6">
-                          <div className="mb-2 mt-4 text-lg font-medium text-white">
-                            {menu.banner.title}
+                        <div className="flex h-full w-full select-none flex-col justify-end rounded bg-slate-50 p-6 relative">
+                          <div className="relative z-10">
+                            <div className="mb-2 text-lg font-bold text-slate-900">
+                              Khám phá
+                            </div>
+                            <p className="text-sm font-medium leading-relaxed text-slate-600">
+                              Trải nghiệm các danh mục sản phẩm nội thất cao cấp.
+                            </p>
                           </div>
-                          <p className="text-sm leading-tight text-amber-200/80">
-                            {menu.banner.desc}
-                          </p>
                         </div>
                       </li>
 
-                      {menu.items.map((subItem, subIdx) => (
-                        <li key={subIdx}>
+                      {categories.map((cat, idx) => (
+                        <li key={idx}>
                           <Link
-                            to={subItem.to}
-                            className="block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-slate-50 group"
+                            to={`/san-pham?category=${encodeURIComponent(cat)}`}
+                            className="block select-none space-y-1 rounded p-3 leading-none no-underline outline-none transition-colors hover:bg-slate-50"
                           >
-                            <div className="text-sm font-medium leading-none text-slate-900 group-hover:text-amber-900 transition-colors">
-                              {subItem.name}
+                            <div className="text-sm font-semibold leading-none text-slate-900 mb-1">
+                              {cat}
                             </div>
-                            <p className="line-clamp-2 text-xs leading-snug text-slate-500 mt-1">
-                              {subItem.desc}
-                            </p>
                           </Link>
                         </li>
                       ))}
                     </ul>
                   </NavigationMenuContent>
                 </NavigationMenuItem>
-              ))}
-            </NavigationMenuList>
-          </NavigationMenu>
-        </div>
 
-        <div className="hidden md:flex items-center gap-4 text-sm font-medium text-slate-600">
-          <span>Gio hang (0)</span>
-        </div>
+                {/* Sản phẩm */}
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild className={cn(navigationMenuTriggerStyle(), "bg-transparent text-sm font-medium text-slate-700 hover:text-slate-900 px-3")}>
+                    <Link to="/san-pham">Sản phẩm</Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+              </NavigationMenuList>
+            </NavigationMenu>
+          </div>
 
-        <button
-          className="block md:hidden p-2 text-slate-700 text-lg focus:outline-none"
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-        >
-          {isMobileMenuOpen ? "✕" : "☰"}
-        </button>
+          {/* Search Bar */}
+          <div className="hidden lg:flex flex-1 max-w-sm ml-auto">
+            <form onSubmit={handleSearch} className="w-full relative group">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+              </div>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="block w-full pl-10 pr-4 py-2 border border-gray-200 rounded bg-gray-50 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors text-slate-900 placeholder:text-gray-400"
+                placeholder="Tìm kiếm sản phẩm..."
+              />
+            </form>
+          </div>
+
+          {/* Actions (Account, Cart) */}
+          <div className="flex items-center gap-4 flex-none ml-2">
+            <Link to="/profile" className="hidden md:flex items-center gap-2 text-slate-700 hover:text-blue-600 transition-colors">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+              <span className="text-sm font-medium">Tài khoản</span>
+            </Link>
+            
+            <Link to="/cart" className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium text-sm transition-colors">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+              <span className="hidden sm:inline-block">Giỏ hàng</span>
+            </Link>
+
+            {/* Mobile menu trigger */}
+            <button
+              className="block lg:hidden p-2 -mr-2 text-slate-700"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            >
+              {isMobileMenuOpen ? (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              ) : (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+              )}
+            </button>
+          </div>
+        </div>
       </header>
 
       {isMobileMenuOpen && (
-        <nav className="md:hidden bg-white border-b border-slate-100 p-4 space-y-3 flex flex-col text-sm font-medium animate-in fade-in duration-200">
+        <nav className="lg:hidden bg-white border-b border-gray-200 p-4 space-y-4 absolute w-full z-40 shadow-sm">
           <Link
-            to="/products"
-            className="p-2 hover:bg-slate-50 rounded"
+            to="/"
+            className="block p-3 font-medium text-slate-900 hover:bg-slate-50 rounded"
             onClick={() => setIsMobileMenuOpen(false)}
           >
-            Trang chu
+            Trang chủ
+          </Link>
+          <Link
+            to="/blog"
+            className="block p-3 font-medium text-slate-900 hover:bg-slate-50 rounded"
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            Tin tức
           </Link>
           {CLIENT_NAVIGATION.map((menu, idx) => (
             <div
               key={idx}
-              className="space-y-1.5 p-2 border-l-2 border-amber-800/30 pl-4"
+              className="space-y-1 p-3 bg-slate-50 rounded border border-gray-100"
             >
-              <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              <div className="text-xs font-bold text-slate-900 uppercase mb-2">
                 {menu.title}
               </div>
               {menu.items.map((subItem, subIdx) => (
                 <Link
                   key={subIdx}
                   to={subItem.to}
-                  className="block text-sm text-slate-700 hover:text-amber-900 py-1"
+                  className="block text-sm text-slate-600 hover:text-blue-600 py-1.5 pl-2"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   {subItem.name}
@@ -172,6 +209,14 @@ export default function Header() {
               ))}
             </div>
           ))}
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <Link to="/profile" className="p-3 text-center text-sm font-medium text-slate-900 bg-gray-100 rounded" onClick={() => setIsMobileMenuOpen(false)}>
+              Tài khoản
+            </Link>
+            <Link to="/cart" className="p-3 text-center text-sm font-medium text-white bg-blue-600 rounded" onClick={() => setIsMobileMenuOpen(false)}>
+              Giỏ hàng
+            </Link>
+          </div>
         </nav>
       )}
     </>

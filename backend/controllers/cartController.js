@@ -1,0 +1,176 @@
+import { query, execute } from '../config/db.js';
+
+// Hàm tạo mã Giỏ hàng ngẫu nhiên (GH000001)
+const generateCartId = async () => {
+  const carts = await query('SELECT id FROM GioHang ORDER BY id DESC LIMIT 1');
+  if (carts.length === 0) return 'GH000001';
+  
+  const lastId = carts[0].id; // vd: GH000001
+  const numberPart = parseInt(lastId.substring(2), 10);
+  const nextNumber = numberPart + 1;
+  return `GH${nextNumber.toString().padStart(6, '0')}`;
+};
+
+// Hàm tiện ích: Lấy hoặc tạo Giỏ Hàng cho user hiện tại
+const getOrCreateCart = async (userId) => {
+  let carts = await query('SELECT * FROM GioHang WHERE nguoi_dung_id = ?', [userId]);
+  
+  if (carts.length === 0) {
+    // Sử dụng transaction để tránh race condition khi tạo id
+    await execute('BEGIN EXCLUSIVE TRANSACTION');
+    try {
+      // Kiểm tra lại lần nữa bên trong transaction
+      let doubleCheck = await query('SELECT * FROM GioHang WHERE nguoi_dung_id = ?', [userId]);
+      if (doubleCheck.length > 0) {
+        await execute('COMMIT');
+        return doubleCheck[0];
+      }
+
+      const newCartId = await generateCartId();
+      await execute('INSERT INTO GioHang (id, nguoi_dung_id) VALUES (?, ?)', [newCartId, userId]);
+      await execute('COMMIT');
+      
+      carts = await query('SELECT * FROM GioHang WHERE id = ?', [newCartId]);
+    } catch (txErr) {
+      await execute('ROLLBACK');
+      throw txErr;
+    }
+  }
+  return carts[0];
+};
+
+// Cập nhật tổng tiền của Giỏ hàng
+const updateCartTotal = async (cartId) => {
+  const items = await query(`
+    SELECT c.so_luong, s.gia 
+    FROM ChiTietGioHang c
+    JOIN SanPham s ON c.san_pham_id = s.id
+    WHERE c.gio_hang_id = ?
+  `, [cartId]);
+
+  const total = items.reduce((sum, item) => sum + (item.so_luong * item.gia), 0);
+  await execute('UPDATE GioHang SET tong_tien = ?, thoi_gian_cap_nhat = CURRENT_TIMESTAMP WHERE id = ?', [total, cartId]);
+};
+
+// GET /api/cart
+export const getCart = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const cart = await getOrCreateCart(userId);
+
+    // Lấy chi tiết các sản phẩm trong giỏ
+    const items = await query(`
+      SELECT c.so_luong, s.id, s.ten, s.gia, s.hinh_anh_url, s.danh_muc 
+      FROM ChiTietGioHang c
+      JOIN SanPham s ON c.san_pham_id = s.id
+      WHERE c.gio_hang_id = ?
+      ORDER BY c.thoi_gian_them DESC
+    `, [cart.id]);
+
+    res.json({
+      cartId: cart.id,
+      tong_tien: cart.tong_tien,
+      items: items
+    });
+  } catch (error) {
+    console.error('Lỗi lấy giỏ hàng:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
+// POST /api/cart/add
+export const addToCart = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { san_pham_id, so_luong = 1 } = req.body;
+
+    if (!san_pham_id) {
+      return res.status(400).json({ message: 'Thiếu mã sản phẩm' });
+    }
+
+    const cart = await getOrCreateCart(userId);
+
+    // Kiểm tra sản phẩm đã có trong giỏ chưa
+    const existingItem = await query(
+      'SELECT * FROM ChiTietGioHang WHERE gio_hang_id = ? AND san_pham_id = ?', 
+      [cart.id, san_pham_id]
+    );
+
+    if (existingItem.length > 0) {
+      // Đã có -> Cập nhật số lượng (+ so_luong)
+      await execute(
+        'UPDATE ChiTietGioHang SET so_luong = so_luong + ? WHERE gio_hang_id = ? AND san_pham_id = ?',
+        [so_luong, cart.id, san_pham_id]
+      );
+    } else {
+      // Chưa có -> Thêm mới
+      await execute(
+        'INSERT INTO ChiTietGioHang (gio_hang_id, san_pham_id, so_luong) VALUES (?, ?, ?)',
+        [cart.id, san_pham_id, so_luong]
+      );
+    }
+
+    // Cập nhật tổng tiền
+    await updateCartTotal(cart.id);
+
+    res.status(200).json({ message: 'Đã thêm vào giỏ hàng' });
+  } catch (error) {
+    console.error('Lỗi thêm vào giỏ hàng:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
+// PUT /api/cart/update
+export const updateCartItem = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { san_pham_id, so_luong } = req.body;
+
+    if (!san_pham_id || so_luong === undefined) {
+      return res.status(400).json({ message: 'Dữ liệu không hợp lệ' });
+    }
+
+    const cart = await getOrCreateCart(userId);
+
+    if (so_luong <= 0) {
+      // Nếu số lượng <= 0 thì xóa luôn
+      await execute(
+        'DELETE FROM ChiTietGioHang WHERE gio_hang_id = ? AND san_pham_id = ?',
+        [cart.id, san_pham_id]
+      );
+    } else {
+      // Cập nhật số lượng
+      await execute(
+        'UPDATE ChiTietGioHang SET so_luong = ? WHERE gio_hang_id = ? AND san_pham_id = ?',
+        [so_luong, cart.id, san_pham_id]
+      );
+    }
+
+    await updateCartTotal(cart.id);
+    res.status(200).json({ message: 'Cập nhật số lượng thành công' });
+  } catch (error) {
+    console.error('Lỗi cập nhật giỏ hàng:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
+// DELETE /api/cart/remove/:san_pham_id
+export const removeFromCart = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { san_pham_id } = req.params;
+
+    const cart = await getOrCreateCart(userId);
+
+    await execute(
+      'DELETE FROM ChiTietGioHang WHERE gio_hang_id = ? AND san_pham_id = ?',
+      [cart.id, san_pham_id]
+    );
+
+    await updateCartTotal(cart.id);
+    res.status(200).json({ message: 'Đã xóa sản phẩm khỏi giỏ' });
+  } catch (error) {
+    console.error('Lỗi xóa sản phẩm khỏi giỏ:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
