@@ -1,3 +1,4 @@
+import { API_URL } from '../../config';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -11,7 +12,7 @@ export default function Cart() {
 
   const fetchCart = async () => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/cart`, {
+      const res = await fetch(`${API_URL}/api/cart`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -39,7 +40,7 @@ export default function Cart() {
     if (newQuantity < 0) return;
     
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/cart/update`, {
+      const res = await fetch(`${API_URL}/api/cart/update`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -57,7 +58,7 @@ export default function Cart() {
 
   const removeItem = async (san_pham_id) => {
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/cart/remove/${san_pham_id}`, {
+      const res = await fetch(`${API_URL}/api/cart/remove/${san_pham_id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`

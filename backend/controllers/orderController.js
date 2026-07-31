@@ -35,14 +35,27 @@ export const createOrder = async (req, res) => {
       return res.status(400).json({ message: 'Giỏ hàng trống' });
     }
 
-    // 2. Tính tiền sau khuyến mãi (nếu có)
     let tong_tien_cuoi = cart.tong_tien;
     if (ma_code) {
-      const promos = await query('SELECT * FROM KhuyenMai WHERE ma_code = ?', [ma_code]);
+      const promos = await query('SELECT * FROM KhuyenMai WHERE ma_code = ?', [ma_code.toUpperCase()]);
       if (promos.length > 0) {
         const promo = promos[0];
         if (!promo.ngay_het_han || new Date(promo.ngay_het_han) >= new Date()) {
-          tong_tien_cuoi = tong_tien_cuoi - (tong_tien_cuoi * promo.giam_gia / 100);
+          if (promo.ap_dung_cho_danh_muc) {
+            const cartItemsDetails = await query(`
+              SELECT c.so_luong, s.danh_muc, s.gia_ban 
+              FROM ChiTietGioHang c
+              JOIN SanPham s ON c.san_pham_id = s.id
+              WHERE c.gio_hang_id = ?
+            `, [cart.id]);
+            const validItems = cartItemsDetails.filter(item => item.danh_muc === promo.ap_dung_cho_danh_muc);
+            if (validItems.length > 0) {
+              const subtotalCategory = validItems.reduce((sum, item) => sum + (item.gia_ban * item.so_luong), 0);
+              tong_tien_cuoi = tong_tien_cuoi - (subtotalCategory * promo.giam_gia / 100);
+            }
+          } else {
+            tong_tien_cuoi = tong_tien_cuoi - (tong_tien_cuoi * promo.giam_gia / 100);
+          }
         }
       }
     }
@@ -68,8 +81,8 @@ export const createOrder = async (req, res) => {
 
       // 5. Lưu chi tiết đơn hàng (Lấy giá hiện tại từ bảng SanPham)
       await execute(`
-        INSERT INTO ChiTietDonHang (don_hang_id, san_pham_id, so_luong, gia_luc_mua)
-        SELECT ?, c.san_pham_id, c.so_luong, s.gia
+        INSERT INTO ChiTietDonHang (don_hang_id, san_pham_id, so_luong, gia_luc_mua, gia_nhap_luc_mua)
+        SELECT ?, c.san_pham_id, c.so_luong, s.gia, COALESCE(s.gia_nhap, 0)
         FROM ChiTietGioHang c
         JOIN SanPham s ON c.san_pham_id = s.id
         WHERE c.gio_hang_id = ?
@@ -212,17 +225,65 @@ export const applyPromo = async (req, res) => {
       return res.status(400).json({ message: 'Vui lòng nhập mã khuyến mãi' });
     }
 
-    const promos = await query('SELECT * FROM KhuyenMai WHERE ma_code = ?', [ma_code]);
+    const promos = await query('SELECT * FROM KhuyenMai WHERE ma_code = ?', [ma_code.toUpperCase()]);
     if (promos.length === 0) {
       return res.status(404).json({ message: 'Mã khuyến mãi không tồn tại' });
     }
 
     const promo = promos[0];
-    if (promo.ngay_het_han && new Date(promo.ngay_het_han) < new Date()) {
+    const today = new Date();
+    today.setHours(0,0,0,0);
+
+    if (promo.ngay_bat_dau && new Date(promo.ngay_bat_dau) > today) {
+      return res.status(400).json({ message: 'Mã khuyến mãi chưa đến ngày áp dụng' });
+    }
+
+    if (promo.ngay_het_han && new Date(promo.ngay_het_han) < today) {
       return res.status(400).json({ message: 'Mã khuyến mãi đã hết hạn' });
     }
 
-    res.json({ giam_gia: promo.giam_gia, message: 'Áp dụng mã thành công' });
+    const userId = req.user.id;
+    const carts = await query('SELECT id, tong_tien FROM GioHang WHERE nguoi_dung_id = ?', [userId]);
+    if (carts.length === 0) return res.status(400).json({ message: 'Giỏ hàng trống' });
+    
+    const cartId = carts[0].id;
+    const cartItems = await query(`
+      SELECT c.*, s.danh_muc, s.gia_ban 
+      FROM ChiTietGioHang c
+      JOIN SanPham s ON c.san_pham_id = s.id
+      WHERE c.gio_hang_id = ?
+    `, [cartId]);
+
+    if (cartItems.length === 0) return res.status(400).json({ message: 'Giỏ hàng trống' });
+
+    if (promo.dieu_kien_don_hang > 0 && carts[0].tong_tien < promo.dieu_kien_don_hang) {
+      return res.status(400).json({ message: `Đơn hàng phải từ ${promo.dieu_kien_don_hang.toLocaleString('vi-VN')}đ để áp dụng mã này` });
+    }
+
+    let tong_tien_duoc_giam = 0;
+    
+    if (promo.ap_dung_cho_danh_muc) {
+      const validItems = cartItems.filter(item => item.danh_muc === promo.ap_dung_cho_danh_muc);
+      if (validItems.length === 0) {
+        return res.status(400).json({ message: `Mã này chỉ áp dụng cho danh mục: ${promo.ap_dung_cho_danh_muc}` });
+      }
+      
+      const subtotalCategory = validItems.reduce((sum, item) => sum + (item.gia_ban * item.so_luong), 0);
+      tong_tien_duoc_giam = subtotalCategory * (promo.giam_gia / 100);
+    } else {
+      tong_tien_duoc_giam = carts[0].tong_tien * (promo.giam_gia / 100);
+    }
+
+    if (promo.giam_toi_da > 0 && tong_tien_duoc_giam > promo.giam_toi_da) {
+      tong_tien_duoc_giam = promo.giam_toi_da;
+    }
+
+    res.json({ 
+      giam_gia: promo.giam_gia,
+      giam_gia_tien: tong_tien_duoc_giam,
+      ap_dung_cho_danh_muc: promo.ap_dung_cho_danh_muc,
+      message: 'Áp dụng mã thành công' 
+    });
   } catch (error) {
     console.error('Lỗi kiểm tra mã khuyến mãi:', error);
     res.status(500).json({ message: 'Lỗi server' });

@@ -24,7 +24,7 @@ const storage = multer.diskStorage({
 
 // Bộ lọc file (chỉ cho phép Ảnh, .glb, .usdz)
 const fileFilter = (req, file, cb) => {
-  const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.glb', '.usdz'];
+  const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.glb', '.usdz', '.reality'];
   const ext = path.extname(file.originalname).toLowerCase();
   
   if (allowedExtensions.includes(ext)) {

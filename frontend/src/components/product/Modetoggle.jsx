@@ -11,18 +11,14 @@ export default function ModeToggle({ mode, onChange }) {
         const isActive = mode === key;
         const isAR = key === "ar";
 
-        const activeClass = isAR
-          ? "bg-amber-800 text-white border-amber-800"
-          : "bg-slate-900 text-white border-slate-900";
-
-        const inactiveClass =
-          "bg-white text-slate-600 border-slate-200 hover:bg-slate-50";
+        const activeClass = "border-[#1e3a8a] text-[#1e3a8a] bg-blue-50";
+        const inactiveClass = "border-gray-200 text-gray-500 hover:border-[#1e3a8a] hover:text-[#1e3a8a]";
 
         return (
           <button
             key={key}
             onClick={() => onChange(key)}
-            className={`flex-1 py-2 rounded-xl text-sm font-medium border transition-colors
+            className={`px-4 py-2 text-sm font-medium border-2 rounded-lg transition-colors shadow-sm
               ${isActive ? activeClass : inactiveClass}`}
           >
             {label}

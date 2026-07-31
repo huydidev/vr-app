@@ -7,6 +7,7 @@ import ProductDetail from "./pages/client/ProductDetail";
 import Cart from "./pages/client/Cart";
 import ProductManage from "./pages/admin/ProductManage";
 import ProductForm from "./pages/admin/ProductForm";
+import ProductTypeManage from "./pages/admin/ProductTypeManage.jsx";
 import OrderManage from "./pages/admin/OrderManage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import CustomerManage from "./pages/admin/CustomerManage";
@@ -27,6 +28,7 @@ import Blog from "./pages/client/Blog.jsx";
 import BlogDetail from "./pages/client/BlogDetail.jsx";
 import StaticPage from "./pages/client/StaticPage.jsx";
 import ArBanner from "./pages/client/ArBanner.jsx";
+import Promotions from "./pages/client/Promotions.jsx";
 
 function App() {
   return (
@@ -45,6 +47,7 @@ function App() {
             <Route index element={<Home />} />
             <Route path="san-pham" element={<ProductList />} />
             <Route path="san-pham/:id" element={<ProductDetail />} />
+            <Route path="khuyen-mai" element={<Promotions />} />
             <Route path="cart" element={<Cart />} />
             <Route path="checkout" element={<Checkout />} />
             <Route path="my-orders" element={<OrderHistory />} />
@@ -68,6 +71,7 @@ function App() {
               {/* Thêm các trang con của admin ở đây */}
               <Route index element={<AdminDashboard />} />
               <Route path="products" element={<ProductManage />} />
+              <Route path="product-types" element={<ProductTypeManage />} />
               <Route path="products/new" element={<ProductForm />} />
               <Route path="products/edit/:id" element={<ProductForm />} />
               <Route path="orders" element={<OrderManage />} />

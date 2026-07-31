@@ -92,7 +92,8 @@ export default function Checkout() {
   };
 
   const [promoCode, setPromoCode] = useState("");
-  const [discountPercent, setDiscountPercent] = useState(0);
+  const [discountAmount, setDiscountAmount] = useState(0);
+  const [discountInfo, setDiscountInfo] = useState(null);
   const [applyingPromo, setApplyingPromo] = useState(false);
   const [promoMessage, setPromoMessage] = useState({ text: "", isError: false });
 
@@ -111,10 +112,12 @@ export default function Checkout() {
       });
       const data = await res.json();
       if (res.ok) {
-        setDiscountPercent(data.giam_gia);
-        setPromoMessage({ text: `Áp dụng thành công! Giảm ${data.giam_gia}%`, isError: false });
+        setDiscountAmount(data.giam_gia_tien || 0);
+        setDiscountInfo(data);
+        setPromoMessage({ text: data.ap_dung_cho_danh_muc ? `Áp dụng thành công! Giảm ${data.giam_gia}% cho danh mục ${data.ap_dung_cho_danh_muc}` : `Áp dụng thành công! Giảm ${data.giam_gia}%`, isError: false });
       } else {
-        setDiscountPercent(0);
+        setDiscountAmount(0);
+        setDiscountInfo(null);
         setPromoMessage({ text: data.message || "Mã không hợp lệ", isError: true });
       }
     } catch (err) {
@@ -131,7 +134,7 @@ export default function Checkout() {
 
     try {
       const payload = { ...formData };
-      if (discountPercent > 0) {
+      if (discountAmount > 0) {
         payload.ma_code = promoCode;
       }
 
@@ -369,18 +372,16 @@ export default function Checkout() {
                 <span>Phí vận chuyển</span>
                 <span>Miễn phí</span>
               </div>
-              {discountPercent > 0 && (
+              {discountAmount > 0 && (
                 <div className="flex justify-between text-emerald-600 font-medium">
-                  <span>Khuyến mãi ({discountPercent}%)</span>
-                  <span>- {(cart.tong_tien * discountPercent / 100).toLocaleString('vi-VN')} ₫</span>
+                  <span>Khuyến mãi {discountInfo && discountInfo.giam_gia ? `(${discountInfo.giam_gia}%)` : ''}</span>
+                  <span>- {discountAmount.toLocaleString('vi-VN')} ₫</span>
                 </div>
               )}
               <div className="flex justify-between text-lg font-bold text-slate-900 pt-3 border-t border-gray-200 mt-2">
                 <span>Tổng cộng</span>
                 <span className="text-red-600">
-                  {discountPercent > 0 
-                    ? (cart.tong_tien - (cart.tong_tien * discountPercent / 100)).toLocaleString('vi-VN') 
-                    : cart.tong_tien.toLocaleString('vi-VN')} ₫
+                  {(cart.tong_tien - discountAmount).toLocaleString('vi-VN')} ₫
                 </span>
               </div>
             </div>

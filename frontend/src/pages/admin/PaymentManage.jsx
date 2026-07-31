@@ -1,3 +1,4 @@
+import { API_URL } from '../../config';
 import { useState, useEffect } from "react";
 
 export default function PaymentManage() {
@@ -8,7 +9,7 @@ export default function PaymentManage() {
     const fetchPayments = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/orders`, {
+        const res = await fetch(`${API_URL}/api/orders`, {
           headers: {
             "Authorization": `Bearer ${token}`
           }

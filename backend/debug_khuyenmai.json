@@ -1,0 +1,32 @@
+[
+  {
+    "id": "KM303183",
+    "ma_code": "SUMMER",
+    "giam_gia": 10,
+    "ngay_het_han": "2026-08-01",
+    "thoi_gian_tao": "2026-07-30T07:25:03.183Z",
+    "ap_dung_cho_danh_muc": null,
+    "so_luong": 100,
+    "kieu_khuyen_mai": "CODE",
+    "noi_dung": null,
+    "giam_toi_da": 0,
+    "ngay_bat_dau": null,
+    "dieu_kien_don_hang": 0,
+    "dieu_kien_san_pham": 0
+  },
+  {
+    "id": "KM_TEST",
+    "ma_code": "TEST10",
+    "giam_gia": 10,
+    "ngay_het_han": "2030-12-31",
+    "thoi_gian_tao": "2026-07-30 07:25:26",
+    "ap_dung_cho_danh_muc": "Sản phẩm Test",
+    "so_luong": 0,
+    "kieu_khuyen_mai": "CODE",
+    "noi_dung": "Khuyến mãi đặc biệt giảm 10% (Tự động trừ từ 10k xuống 9k)",
+    "giam_toi_da": 0,
+    "ngay_bat_dau": null,
+    "dieu_kien_don_hang": 0,
+    "dieu_kien_san_pham": 0
+  }
+]

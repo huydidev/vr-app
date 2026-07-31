@@ -1,3 +1,4 @@
+import { API_URL } from '../../config';
 import { Link, useSearchParams } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
 
@@ -23,8 +24,8 @@ export default function ProductList() {
     const fetchProducts = async () => {
       try {
         const url = query 
-          ? `${import.meta.env.VITE_API_URL}/api/products?q=${encodeURIComponent(query)}`
-          : `${import.meta.env.VITE_API_URL}/api/products`;
+          ? `${API_URL}/api/products?q=${encodeURIComponent(query)}`
+          : `${API_URL}/api/products`;
         
         const res = await fetch(url);
         if (res.ok) {
@@ -185,6 +186,11 @@ export default function ProductList() {
                         AR 3D
                       </span>
                     )}
+                    {product.phan_tram_giam_gia && (
+                      <span className="absolute top-3 right-3 px-2 py-1 bg-red-600 text-white text-[10px] font-bold uppercase tracking-wider rounded shadow-sm">
+                        SALE {product.phan_tram_giam_gia}%
+                      </span>
+                    )}
                     
                     <div className="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
                       <div className="w-8 h-8 bg-white border border-gray-200 text-slate-700 hover:text-blue-600 hover:border-blue-600 rounded flex items-center justify-center shadow-sm transition-colors">
@@ -201,9 +207,18 @@ export default function ProductList() {
                       {product.ten}
                     </h3>
                     <div className="mt-auto pt-3 flex items-center justify-between">
-                      <p className="text-base font-bold text-slate-900">
-                        {product.gia.toLocaleString("vi-VN")} <span className="text-xs font-semibold text-gray-500">₫</span>
-                      </p>
+                      <div>
+                        {product.gia_khuyen_mai ? (
+                          <div className="flex flex-col">
+                            <span className="text-[17px] font-bold text-[#d70018]">{product.gia_khuyen_mai.toLocaleString("vi-VN")}<span className="underline decoration-1 ml-0.5 text-sm font-medium">đ</span></span>
+                            <span className="text-[13px] text-gray-400 line-through mt-0.5">{product.gia.toLocaleString("vi-VN")}<span className="underline decoration-1 ml-0.5">đ</span></span>
+                          </div>
+                        ) : (
+                          <p className="text-base font-bold text-slate-900">
+                            {product.gia.toLocaleString("vi-VN")}<span className="underline decoration-1 ml-0.5 text-sm font-medium">đ</span>
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </Link>

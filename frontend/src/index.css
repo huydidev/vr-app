@@ -3,6 +3,15 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/figtree";
 
+/* Ẩn nút Enter XR mặc định của WebXR/Three.js bị đè lên UI do ta đã có nút custom Mở AR */
+#XRButton, 
+.webxr-button,
+button[title="Enter XR"],
+button[title="Enter AR"],
+button[title="Enter VR"] {
+  display: none !important;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -60,4 +69,42 @@ body {
 h1, h2 {
   font-weight: 600;
   letter-spacing: -0.025em;
+}
+
+/* Fix Quill Editor Image Alignment & Size */
+.ql-editor img {
+  display: block !important;
+  width: 100% !important;
+  max-height: 600px !important;
+  object-fit: contain !important;
+  border-radius: 0.5rem !important;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05) !important;
+  margin: 1rem auto !important;
+}
+
+/* Ensure align classes work globally in case css isn't loaded correctly */
+.ql-align-center { text-align: center !important; }
+.ql-align-right { text-align: right !important; }
+.ql-align-justify { text-align: justify !important; }
+
+/* Boost Text Size in Quill Editor */
+.ql-editor {
+  font-size: 1.125rem !important; /* 18px Base Text */
+}
+.ql-editor h1 {
+  font-size: 2rem !important; /* 32px */
+  font-weight: 800 !important;
+  margin-bottom: 0.75rem !important;
+  line-height: 1.2 !important;
+}
+.ql-editor h2 {
+  font-size: 1.5rem !important; /* 24px */
+  font-weight: 700 !important;
+  margin-bottom: 0.5rem !important;
+  line-height: 1.3 !important;
+}
+.ql-editor h3 {
+  font-size: 1.25rem !important; /* 20px */
+  font-weight: 600 !important;
+  margin-bottom: 0.5rem !important;
 }

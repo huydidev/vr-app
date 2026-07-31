@@ -1,5 +1,5 @@
 import express from 'express';
-import { register, login, getMe, authMiddleware, getAllCustomers } from '../controllers/authController.js';
+import { register, login, getMe, authMiddleware, getAllCustomers, updateProfile, changePassword } from '../controllers/authController.js';
 
 const router = express.Router();
 
@@ -9,10 +9,12 @@ router.post('/register', register);
 // Endpoint Đăng nhập
 router.post('/login', login);
 
-// Endpoint Lấy thông tin User hiện tại (yêu cầu token)
+// Routes yêu cầu đăng nhập
 router.get('/me', authMiddleware, getMe);
+router.put('/profile', authMiddleware, updateProfile);
+router.put('/password', authMiddleware, changePassword);
 
-// Endpoint Lấy danh sách Khách hàng (Admin Only)
+// API Admin
 router.get('/customers', authMiddleware, getAllCustomers);
 
 export default router;

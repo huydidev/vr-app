@@ -1,3 +1,4 @@
+import { API_URL } from '../../config';
 import { useState, useEffect } from "react";
 
 export default function CustomerManage() {
@@ -8,7 +9,7 @@ export default function CustomerManage() {
     const fetchCustomers = async () => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/customers`, {
+        const res = await fetch(`${API_URL}/api/auth/customers`, {
           headers: {
             "Authorization": `Bearer ${token}`
           }

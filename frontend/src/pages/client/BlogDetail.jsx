@@ -57,13 +57,30 @@ export default function BlogDetail() {
         <div className="prose prose-slate prose-lg max-w-none prose-headings:font-bold prose-a:text-blue-600 hover:prose-a:text-blue-700">
           {/* Tạm thời render plain text vì CSDL chưa có HTML editor, nhưng sẽ support sẵn layout */}
           {post.noi_dung ? (
-            post.noi_dung.split('\n').map((para, i) => (
-              <p key={i} className="text-slate-700 leading-relaxed mb-4">{para}</p>
-            ))
+            <div dangerouslySetInnerHTML={{ __html: post.noi_dung.replace(/src="\/uploads\//g, `src="${API_URL}/uploads/`) }}></div>
           ) : (
             <p className="text-slate-500 italic">Đang cập nhật nội dung chi tiết...</p>
           )}
         </div>
+
+        {post.ds_hinh_anh && post.ds_hinh_anh.length > 0 && (
+          <div className="mt-12 pt-8 border-t border-slate-100">
+            <h3 className="text-xl font-bold text-slate-900 mb-6">Thư viện ảnh ({post.ds_hinh_anh.length})</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {post.ds_hinh_anh.map((url, idx) => (
+                <div key={idx} className="rounded-xl overflow-hidden shadow-sm aspect-video bg-slate-50 border border-slate-100 group">
+                  <a href={url} target="_blank" rel="noreferrer">
+                    <img 
+                      src={url} 
+                      alt={`Gallery ${idx + 1}`} 
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 cursor-zoom-in" 
+                    />
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

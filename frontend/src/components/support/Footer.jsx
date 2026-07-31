@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { FOOTER_DATA } from "@/data/Footer";
-
 export default function Footer() {
   const footerGridClass = cn(
     "grid gap-8 py-12 border-b border-slate-800",

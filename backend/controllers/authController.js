@@ -109,6 +109,48 @@ export const getMe = async (req, res) => {
   }
 };
 
+// PUT /api/auth/profile
+export const updateProfile = async (req, res) => {
+  try {
+    const { ho_ten } = req.body;
+    if (!ho_ten) {
+      return res.status(400).json({ message: 'Họ tên không được để trống' });
+    }
+
+    await execute('UPDATE NguoiDung SET ho_ten = ? WHERE id = ?', [ho_ten, req.user.id]);
+    res.json({ message: 'Cập nhật thông tin thành công' });
+  } catch (error) {
+    console.error('Lỗi cập nhật profile:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
+// PUT /api/auth/password
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ message: 'Vui lòng điền đủ thông tin mật khẩu' });
+    }
+
+    const users = await query('SELECT mat_khau FROM NguoiDung WHERE id = ?', [req.user.id]);
+    if (users.length === 0) return res.status(404).json({ message: 'Không tìm thấy user' });
+
+    const isMatch = await bcrypt.compare(currentPassword, users[0].mat_khau);
+    if (!isMatch) {
+      return res.status(400).json({ message: 'Mật khẩu hiện tại không đúng' });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await execute('UPDATE NguoiDung SET mat_khau = ? WHERE id = ?', [hashedPassword, req.user.id]);
+
+    res.json({ message: 'Đổi mật khẩu thành công' });
+  } catch (error) {
+    console.error('Lỗi đổi mật khẩu:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
 // GET /api/users/customers (Admin Only)
 export const getAllCustomers = async (req, res) => {
   try {

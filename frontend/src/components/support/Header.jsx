@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { API_URL } from "../../config";
 import { Link, useNavigate } from "react-router-dom";
 import {
   NavigationMenu,
@@ -17,12 +18,13 @@ export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [categories, setCategories] = useState([]);
+  const [topBanner, setTopBanner] = useState("Miễn phí vận chuyển toàn quốc cho đơn hàng từ 5.000.000đ");
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL}/api/products`);
+        const res = await fetch(`${API_URL}/api/products`);
         if (res.ok) {
           const data = await res.json();
           const cats = [...new Set(data.map((p) => p.danh_muc))];
@@ -32,7 +34,23 @@ export default function Header() {
         console.error("Lỗi khi tải danh mục:", error);
       }
     };
+    
+    const fetchSettings = async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/settings`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.top_banner_text) {
+            setTopBanner(data.top_banner_text);
+          }
+        }
+      } catch (error) {
+        console.error("Lỗi khi tải settings:", error);
+      }
+    };
+
     fetchCategories();
+    fetchSettings();
   }, []);
 
   const handleSearch = (e) => {
@@ -50,9 +68,11 @@ export default function Header() {
   return (
     <>
       {/* Top bar */}
-      <div className="bg-[#1e3a8a] text-white text-xs font-medium py-2 text-center tracking-wide">
-        Miễn phí vận chuyển toàn quốc cho đơn hàng từ 5.000.000đ
-      </div>
+      {topBanner && (
+        <div className="bg-[#1e3a8a] text-white text-xs font-medium py-2 text-center tracking-wide">
+          {topBanner}
+        </div>
+      )}
 
       <header className="bg-white border-b border-gray-100 py-4 sticky top-0 z-50 shadow-sm">
         <div className="w-full max-w-7xl mx-auto px-4 md:px-6 lg:px-8 flex items-center justify-between gap-4">
@@ -81,6 +101,12 @@ export default function Header() {
                 <NavigationMenuItem>
                   <NavigationMenuLink asChild className={cn(navigationMenuTriggerStyle(), "bg-transparent text-sm font-medium text-slate-700 hover:text-slate-900 px-3")}>
                     <Link to="/blog">Tin tức</Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild className={cn(navigationMenuTriggerStyle(), "bg-transparent text-sm font-bold text-red-600 hover:text-red-700 px-3 bg-red-50 hover:bg-red-100 rounded-md transition-colors")}>
+                    <Link to="/khuyen-mai">Khuyến mãi 🔥</Link>
                   </NavigationMenuLink>
                 </NavigationMenuItem>
 

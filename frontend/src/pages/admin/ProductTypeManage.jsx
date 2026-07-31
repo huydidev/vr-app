@@ -1,0 +1,293 @@
+import { useState, useEffect } from 'react';
+import { API_URL } from '../../config';
+import AttributeSelector from './AttributeSelector'; // Note: Will need to adapt AttributeSelector
+
+export default function ProductTypeManage() {
+  const [productTypes, setProductTypes] = useState([]);
+  const [selectedType, setSelectedType] = useState(null);
+  
+  const [isAdding, setIsAdding] = useState(false);
+  const [newTypeName, setNewTypeName] = useState('');
+  
+  const fetchProductTypes = async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/product-types`);
+      if (res.ok) {
+        const data = await res.json();
+        setProductTypes(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    fetchProductTypes();
+  }, []);
+
+  const handleAddType = async () => {
+    if (!newTypeName.trim()) return alert('Vui lòng nhập tên');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/api/product-types`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ ten: newTypeName })
+      });
+      if (res.ok) {
+        fetchProductTypes();
+        setIsAdding(false);
+        setNewTypeName('');
+      } else {
+        const err = await res.json();
+        alert(err.message || 'Lỗi thêm Loại sản phẩm');
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleDeleteType = async (id, ten) => {
+    if (!window.confirm(`Bạn có chắc muốn xoá Dòng sản phẩm "${ten}"? Các thuộc tính thuộc dòng này sẽ không bị xoá tự động.`)) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/api/product-types/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        if (selectedType?.id === id) setSelectedType(null);
+        fetchProductTypes();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  return (
+    <div className="p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-2xl font-bold text-slate-800">Cấu trúc Hàng hoá (Loại sản phẩm)</h2>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        {/* Left Column: Product Types */}
+        <div className="md:col-span-1 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col h-[calc(100vh-140px)]">
+          <div className="p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+            <h3 className="font-bold text-slate-700">Dòng sản phẩm</h3>
+            <button onClick={() => setIsAdding(true)} className="text-blue-600 font-bold text-sm hover:bg-blue-50 px-2 py-1 rounded transition-colors">+ Thêm</button>
+          </div>
+          
+          <div className="flex-1 overflow-y-auto p-2">
+            {isAdding && (
+              <div className="p-2 mb-2 bg-blue-50 border border-blue-100 rounded-lg flex flex-col gap-2">
+                <input 
+                  type="text" 
+                  value={newTypeName} 
+                  onChange={e => setNewTypeName(e.target.value)} 
+                  placeholder="Ví dụ: Sofa" 
+                  className="w-full text-sm border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-500 outline-none"
+                  autoFocus
+                />
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setIsAdding(false)} className="text-xs text-slate-500 hover:text-slate-700">Huỷ</button>
+                  <button onClick={handleAddType} className="text-xs font-bold text-blue-600 hover:text-blue-800">Lưu</button>
+                </div>
+              </div>
+            )}
+            
+            <ul className="space-y-1">
+              <li 
+                onClick={() => setSelectedType(null)}
+                className={`px-3 py-2 rounded-lg cursor-pointer text-sm font-medium transition-colors ${!selectedType ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}
+              >
+                Tất cả (Dùng chung)
+              </li>
+              {productTypes.map(type => (
+                <li 
+                  key={type.id} 
+                  onClick={() => setSelectedType(type)}
+                  className={`px-3 py-2 rounded-lg cursor-pointer text-sm font-medium flex justify-between items-center group transition-colors ${selectedType?.id === type.id ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}
+                >
+                  <span>{type.ten}</span>
+                  <button 
+                    onClick={(e) => { e.stopPropagation(); handleDeleteType(type.id, type.ten); }} 
+                    className={`opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded text-xs font-bold ${selectedType?.id === type.id ? 'text-white hover:bg-blue-700' : 'text-red-500 hover:bg-red-50'}`}
+                  >
+                    Xoá
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        {/* Right Column: Attributes */}
+        <div className="md:col-span-3 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col h-[calc(100vh-140px)]">
+          <div className="p-4 border-b border-slate-100 bg-slate-50">
+            <h3 className="font-bold text-slate-700 flex items-center gap-2">
+              Quản lý Thuộc tính cho: 
+              <span className="text-blue-600 bg-blue-100 px-3 py-1 rounded-full text-sm">
+                {selectedType ? selectedType.ten : 'Tất cả (Dùng chung)'}
+              </span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Những thuộc tính tạo ở đây sẽ chỉ được gợi ý khi đăng sản phẩm thuộc dòng <b>{selectedType ? selectedType.ten : 'Tất cả'}</b>.
+            </p>
+          </div>
+          
+          <div className="flex-1 overflow-y-auto p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <AttributeManager loai="kich_thuoc" label="Kích thước" danh_muc_ten={selectedType ? selectedType.ten : null} />
+              <AttributeManager loai="mau_sac" label="Màu sắc" danh_muc_ten={selectedType ? selectedType.ten : null} />
+              <div className="md:col-span-2">
+                <AttributeManager loai="chat_lieu" label="Chất liệu" danh_muc_ten={selectedType ? selectedType.ten : null} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Mini component specifically for managing attributes inside this page
+function AttributeManager({ loai, label, danh_muc_ten }) {
+  const [options, setOptions] = useState([]);
+  const [isAdding, setIsAdding] = useState(false);
+  const [newTen, setNewTen] = useState('');
+  const [newGiaTri, setNewGiaTri] = useState('');
+
+  const fetchAttributes = async () => {
+    try {
+      const url = new URL(`${API_URL}/api/attributes`);
+      url.searchParams.append('loai', loai);
+      if (danh_muc_ten) {
+        url.searchParams.append('loai_sp_ten', danh_muc_ten);
+      }
+      const res = await fetch(url);
+      if (res.ok) {
+        let data = await res.json();
+        // Filter out items that don't match EXACTLY if danh_muc_ten is provided
+        // Since API returns both specific AND global (IS NULL). 
+        // For management, we only want to manage exactly what belongs to this context.
+        if (danh_muc_ten) {
+          data = data.filter(d => d.loai_sp_ten === danh_muc_ten);
+        } else {
+          data = data.filter(d => !d.loai_sp_ten); // Only global ones
+        }
+        setOptions(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    fetchAttributes();
+  }, [loai, danh_muc_ten]);
+
+  const handleAdd = async () => {
+    if (!newTen.trim()) return alert('Vui lòng nhập tên');
+    try {
+      const token = localStorage.getItem('token');
+      const payload = { loai, ten: newTen, gia_tri: newGiaTri };
+      if (danh_muc_ten) payload.loai_sp_ten = danh_muc_ten;
+
+      const res = await fetch(`${API_URL}/api/attributes`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        fetchAttributes();
+        setIsAdding(false);
+        setNewTen('');
+        setNewGiaTri('');
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleDelete = async (id, ten) => {
+    if (!window.confirm(`Xoá thuộc tính "${ten}"?`)) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/api/attributes/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        fetchAttributes();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3 p-4 border border-slate-200 rounded-xl bg-white shadow-sm">
+      <div className="flex justify-between items-center border-b border-slate-100 pb-2">
+        <h4 className="font-bold text-slate-800 flex items-center gap-2">
+          {label} 
+          <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">{options.length}</span>
+        </h4>
+        <button onClick={() => setIsAdding(!isAdding)} className="text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors">
+          {isAdding ? 'Huỷ' : '+ Thêm'}
+        </button>
+      </div>
+
+      {isAdding && (
+        <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 grid grid-cols-2 gap-2">
+          <input 
+            type="text" 
+            value={newTen} 
+            onChange={e => setNewTen(e.target.value)} 
+            placeholder="Tên (VD: Size L)" 
+            className="col-span-2 md:col-span-1 text-sm border-slate-300 rounded px-2 py-1.5 focus:border-blue-500 outline-none"
+          />
+          <input 
+            type="text" 
+            value={newGiaTri} 
+            onChange={e => setNewGiaTri(e.target.value)} 
+            placeholder="Giá trị (tuỳ chọn)" 
+            className="col-span-2 md:col-span-1 text-sm border-slate-300 rounded px-2 py-1.5 focus:border-blue-500 outline-none"
+          />
+          <button onClick={handleAdd} className="col-span-2 bg-blue-600 text-white font-bold py-1.5 rounded hover:bg-blue-700 transition-colors">
+            Lưu
+          </button>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-2 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
+        {options.length === 0 && !isAdding && (
+          <div className="text-sm text-slate-400 italic text-center py-4 bg-slate-50 rounded-lg border border-dashed border-slate-200">
+            Chưa có dữ liệu nào
+          </div>
+        )}
+        {options.map(opt => (
+          <div key={opt.id} className="flex justify-between items-center group bg-slate-50 hover:bg-slate-100 px-3 py-2 rounded-lg border border-slate-100 transition-colors">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-slate-700">{opt.ten}</span>
+              {opt.gia_tri && <span className="text-xs text-slate-500">({opt.gia_tri})</span>}
+            </div>
+            <button 
+              onClick={() => handleDelete(opt.id, opt.ten)}
+              className="text-red-500 hover:text-red-700 opacity-0 group-hover:opacity-100 transition-opacity p-1 bg-white hover:bg-red-50 rounded shadow-sm"
+              title="Xoá dữ liệu này"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

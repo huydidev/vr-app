@@ -9,9 +9,50 @@ import orderRoutes from './routes/orderRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
+import promotionRoutes from './routes/promotionRoutes.js';
+import attributeRoutes from './routes/attributeRoutes.js';
+import productTypeRoutes from './routes/productTypeRoutes.js';
 import { execute, query } from './config/db.js';
 
 // Auto-migration (JS Thinking: Tự động chạy một lần lúc khởi động)
+execute(`
+  CREATE TABLE IF NOT EXISTS ThuocTinhSanPham (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    loai VARCHAR(50) NOT NULL,
+    ten VARCHAR(100) NOT NULL,
+    gia_tri VARCHAR(255)
+  )
+`).then(() => console.log('Đã tự động tạo bảng ThuocTinhSanPham')).catch(console.error);
+
+execute(`
+  CREATE TABLE IF NOT EXISTS LoaiSanPham (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ten VARCHAR(100) UNIQUE NOT NULL,
+    mo_ta TEXT,
+    hinh_anh_url VARCHAR(255)
+  )
+`).then(() => console.log('Đã tự động tạo bảng LoaiSanPham')).catch(console.error);
+
+execute("ALTER TABLE ThuocTinhSanPham ADD COLUMN loai_sp_ten VARCHAR(100)")
+  .then(() => console.log('Đã tự động thêm cột loai_sp_ten vào bảng ThuocTinhSanPham'))
+  .catch(err => { if (err.message && !err.message.includes('duplicate column name')) console.log(err.message); });
+
+execute("ALTER TABLE SanPham ADD COLUMN ds_kich_thuoc TEXT")
+  .then(() => console.log('Đã tự động thêm cột ds_kich_thuoc vào bảng SanPham'))
+  .catch(err => { if (err.message && !err.message.includes('duplicate column name')) console.log(err.message); });
+
+execute("ALTER TABLE SanPham ADD COLUMN ds_mau_sac TEXT")
+  .then(() => console.log('Đã tự động thêm cột ds_mau_sac vào bảng SanPham'))
+  .catch(err => { if (err.message && !err.message.includes('duplicate column name')) console.log(err.message); });
+
+execute("ALTER TABLE SanPham ADD COLUMN ds_chat_lieu TEXT")
+  .then(() => console.log('Đã tự động thêm cột ds_chat_lieu vào bảng SanPham'))
+  .catch(err => { if (err.message && !err.message.includes('duplicate column name')) console.log(err.message); });
+
+execute("ALTER TABLE SanPham ADD COLUMN ds_phan_loai TEXT")
+  .then(() => console.log('Đã tự động thêm cột ds_phan_loai vào bảng SanPham'))
+  .catch(err => { if (err.message && !err.message.includes('duplicate column name')) console.log(err.message); });
+
 execute("ALTER TABLE SanPham ADD COLUMN ton_kho INTEGER DEFAULT 10")
   .then(() => console.log('Đã tự động thêm cột ton_kho vào bảng SanPham (Auto-migration)'))
   .catch((err) => {
@@ -29,6 +70,38 @@ execute("ALTER TABLE NguoiDung ADD COLUMN thoi_gian_tao DATETIME")
     }
   });
 
+execute("ALTER TABLE SanPham ADD COLUMN ds_hinh_anh TEXT DEFAULT '[]'")
+  .then(() => console.log('Đã tự động thêm cột ds_hinh_anh vào bảng SanPham'))
+  .catch((err) => {
+    if (err.message && !err.message.includes('duplicate column name')) {
+      console.log('Lưu ý auto-migration ds_hinh_anh SanPham:', err.message);
+    }
+  });
+
+execute("ALTER TABLE BaiViet ADD COLUMN ds_hinh_anh TEXT DEFAULT '[]'")
+  .then(() => console.log('Đã tự động thêm cột ds_hinh_anh vào bảng BaiViet'))
+  .catch((err) => {
+    if (err.message && !err.message.includes('duplicate column name')) {
+      console.log('Lưu ý auto-migration ds_hinh_anh BaiViet:', err.message);
+    }
+  });
+
+execute("ALTER TABLE SanPham ADD COLUMN gia_nhap INTEGER DEFAULT 0")
+  .then(() => console.log('Đã tự động thêm cột gia_nhap vào bảng SanPham'))
+  .catch((err) => {
+    if (err.message && !err.message.includes('duplicate column name')) {
+      console.log('Lưu ý auto-migration gia_nhap SanPham:', err.message);
+    }
+  });
+
+execute("ALTER TABLE ChiTietDonHang ADD COLUMN gia_nhap_luc_mua INTEGER DEFAULT 0")
+  .then(() => console.log('Đã tự động thêm cột gia_nhap_luc_mua vào bảng ChiTietDonHang'))
+  .catch((err) => {
+    if (err.message && !err.message.includes('duplicate column name') && !err.message.includes('no such table')) {
+      console.log('Lưu ý auto-migration gia_nhap_luc_mua ChiTietDonHang:', err.message);
+    }
+  });
+
 execute(`
   CREATE TABLE IF NOT EXISTS KhuyenMai (
     id TEXT PRIMARY KEY,
@@ -37,7 +110,45 @@ execute(`
     ngay_het_han TEXT,
     thoi_gian_tao DATETIME DEFAULT CURRENT_TIMESTAMP
   )
-`).then(() => console.log('Đã kiểm tra/tạo bảng KhuyenMai')).catch(console.error);
+`).then(() => {
+  console.log('Đã kiểm tra/tạo bảng KhuyenMai');
+  const alters = [
+    'ALTER TABLE KhuyenMai ADD COLUMN ap_dung_cho_danh_muc TEXT',
+    'ALTER TABLE KhuyenMai ADD COLUMN noi_dung TEXT',
+    'ALTER TABLE KhuyenMai ADD COLUMN so_luong INTEGER DEFAULT 0',
+    'ALTER TABLE KhuyenMai ADD COLUMN kieu_khuyen_mai TEXT DEFAULT "CODE"',
+    'ALTER TABLE KhuyenMai ADD COLUMN giam_toi_da INTEGER DEFAULT 0',
+    'ALTER TABLE KhuyenMai ADD COLUMN ngay_bat_dau TEXT',
+    'ALTER TABLE KhuyenMai ADD COLUMN dieu_kien_don_hang INTEGER DEFAULT 0',
+    'ALTER TABLE KhuyenMai ADD COLUMN dieu_kien_san_pham INTEGER DEFAULT 0',
+    'ALTER TABLE KhuyenMai ADD COLUMN hinh_anh_url TEXT',
+    'ALTER TABLE KhuyenMai ADD COLUMN vi_tri_hinh_anh TEXT DEFAULT "top"'
+  ];
+  alters.forEach(query => {
+    execute(query).catch(err => {
+      if (err.message && !err.message.includes('duplicate column name') && !err.message.includes('no such table')) {
+        console.log('Lưu ý auto-migration KhuyenMai:', err.message);
+      }
+    });
+  });
+}).catch(console.error);
+
+// Recreate LichSuGia for both gia_nhap and gia_ban
+execute(`DROP TABLE IF EXISTS LichSuGia`).then(() => {
+  return execute(`
+    CREATE TABLE LichSuGia (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      san_pham_id TEXT NOT NULL,
+      gia_nhap_cu INTEGER DEFAULT 0,
+      gia_nhap_moi INTEGER DEFAULT 0,
+      gia_ban_cu INTEGER NOT NULL,
+      gia_ban_moi INTEGER NOT NULL,
+      nguoi_doi TEXT,
+      thoi_gian DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(san_pham_id) REFERENCES SanPham(id) ON DELETE CASCADE
+    )
+  `);
+}).then(() => console.log('Đã tạo mới bảng LichSuGia (bao gồm giá nhập và giá bán)')).catch(console.error);
 
 execute(`
   CREATE TABLE IF NOT EXISTS BaiViet (
@@ -77,6 +188,10 @@ execute(`
   }
 }).catch(console.error);
 
+// Xóa dữ liệu mẫu nếu có
+execute("DELETE FROM KhuyenMai WHERE id = 'KM_TEST'").catch(() => {});
+execute("DELETE FROM SanPham WHERE id = 'SP_TEST'").catch(() => {});
+
 // Cần thiết để lấy __dirname trong ES Module
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -105,6 +220,9 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/promotions', promotionRoutes);
+app.use('/api/attributes', attributeRoutes);
+app.use('/api/product-types', productTypeRoutes);
 
 app.get("/api/message", (req, res) => {
   res.json({ message: "Hello mấy ní! Đây là API từ backend đã cài nè" });

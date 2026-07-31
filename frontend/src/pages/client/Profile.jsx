@@ -6,10 +6,19 @@ export default function Profile() {
   const [user, setUser] = useState(null);
   const [stats, setStats] = useState({ totalSpent: 0, orderCount: 0 });
   const [loading, setLoading] = useState(true);
+  
+  const [hoTen, setHoTen] = useState("");
+  const [updatingProfile, setUpdatingProfile] = useState(false);
+  const [profileMsg, setProfileMsg] = useState("");
+
+  const [passwords, setPasswords] = useState({ currentPassword: "", newPassword: "" });
+  const [updatingPass, setUpdatingPass] = useState(false);
+  const [passMsg, setPassMsg] = useState("");
+
   const navigate = useNavigate();
+  const token = localStorage.getItem("token");
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
     if (!token) {
       navigate("/login");
       return;
@@ -17,12 +26,10 @@ export default function Profile() {
 
     const fetchProfile = async () => {
       try {
-        // Fetch User Info
         const resUser = await fetch(`${API_URL}/api/auth/me`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         
-        // Fetch Orders to calculate stats
         const resOrders = await fetch(`${API_URL}/api/orders/my-orders`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -30,6 +37,7 @@ export default function Profile() {
         if (resUser.ok) {
           const userData = await resUser.json();
           setUser(userData.user);
+          setHoTen(userData.user.ho_ten || "");
         }
 
         if (resOrders.ok) {
@@ -45,12 +53,67 @@ export default function Profile() {
     };
 
     fetchProfile();
-  }, [navigate]);
+  }, [navigate, token]);
+
+  const handleUpdateProfile = async (e) => {
+    e.preventDefault();
+    setUpdatingProfile(true);
+    setProfileMsg("");
+    try {
+      const res = await fetch(`${API_URL}/api/auth/profile`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({ ho_ten: hoTen })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setProfileMsg("Cập nhật thành công!");
+        setUser(prev => ({...prev, ho_ten: hoTen}));
+      } else {
+        setProfileMsg(data.message || "Lỗi cập nhật");
+      }
+    } catch (err) {
+      setProfileMsg("Lỗi hệ thống");
+    } finally {
+      setUpdatingProfile(false);
+      setTimeout(() => setProfileMsg(""), 3000);
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setUpdatingPass(true);
+    setPassMsg("");
+    try {
+      const res = await fetch(`${API_URL}/api/auth/password`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(passwords)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setPassMsg("Đổi mật khẩu thành công!");
+        setPasswords({ currentPassword: "", newPassword: "" });
+      } else {
+        setPassMsg(data.message || "Lỗi cập nhật");
+      }
+    } catch (err) {
+      setPassMsg("Lỗi hệ thống");
+    } finally {
+      setUpdatingPass(false);
+      setTimeout(() => setPassMsg(""), 3000);
+    }
+  };
 
   if (loading) return <div className="p-12 text-center text-slate-500">Đang tải thông tin...</div>;
   if (!user) return <div className="p-12 text-center text-slate-500">Lỗi tải thông tin cá nhân.</div>;
 
-  // Tính hạng thành viên
   let memberTier = "Thành viên Mới";
   let tierColor = "bg-slate-100 text-slate-700";
   if (stats.totalSpent > 20000000) {
@@ -82,7 +145,7 @@ export default function Profile() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-1 space-y-6">
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 text-center flex flex-col items-center">
-            <div className="w-24 h-24 bg-gradient-to-tr from-amber-500 to-amber-700 text-white rounded-full flex items-center justify-center text-3xl font-extrabold shadow-lg mb-4">
+            <div className="w-24 h-24 bg-gradient-to-tr from-blue-500 to-indigo-700 text-white rounded-full flex items-center justify-center text-3xl font-extrabold shadow-lg mb-4">
               {user.ho_ten ? user.ho_ten.charAt(0).toUpperCase() : 'U'}
             </div>
             <h2 className="text-xl font-bold text-slate-900">{user.ho_ten}</h2>
@@ -124,17 +187,40 @@ export default function Profile() {
 
           <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
             <h3 className="text-lg font-bold text-slate-800 mb-6">Cập nhật thông tin</h3>
-            <p className="text-slate-500 text-sm mb-4">Tính năng cập nhật thông tin đang được bảo trì.</p>
-            <div className="space-y-4">
+            <form onSubmit={handleUpdateProfile} className="space-y-4 mb-8">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Họ tên</label>
-                <input type="text" value={user.ho_ten || ''} disabled className="w-full p-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Số điện thoại</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Số điện thoại (Không thể đổi)</label>
                 <input type="text" value={user.so_dien_thoai || ''} disabled className="w-full p-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed" />
               </div>
-            </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Họ tên *</label>
+                <input type="text" value={hoTen} onChange={e => setHoTen(e.target.value)} required className="w-full p-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
+              </div>
+              <div className="flex items-center gap-4">
+                <button type="submit" disabled={updatingProfile} className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-colors">
+                  {updatingProfile ? 'Đang lưu...' : 'Lưu Thay Đổi'}
+                </button>
+                {profileMsg && <span className="text-sm font-medium text-blue-600">{profileMsg}</span>}
+              </div>
+            </form>
+
+            <h3 className="text-lg font-bold text-slate-800 mb-6 pt-6 border-t border-slate-100">Đổi Mật Khẩu</h3>
+            <form onSubmit={handleChangePassword} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Mật khẩu hiện tại *</label>
+                <input type="password" value={passwords.currentPassword} onChange={e => setPasswords({...passwords, currentPassword: e.target.value})} required className="w-full p-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Mật khẩu mới *</label>
+                <input type="password" value={passwords.newPassword} onChange={e => setPasswords({...passwords, newPassword: e.target.value})} required className="w-full p-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
+              </div>
+              <div className="flex items-center gap-4">
+                <button type="submit" disabled={updatingPass} className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition-colors">
+                  {updatingPass ? 'Đang xử lý...' : 'Đổi Mật Khẩu'}
+                </button>
+                {passMsg && <span className="text-sm font-medium text-emerald-600">{passMsg}</span>}
+              </div>
+            </form>
           </div>
         </div>
       </div>

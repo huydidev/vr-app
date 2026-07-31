@@ -51,6 +51,7 @@ async function initOrder() {
         don_hang_id VARCHAR(50) NOT NULL,
         san_pham_id VARCHAR(20) NOT NULL,
         so_luong INTEGER NOT NULL,
+        gia_nhap_luc_mua INTEGER DEFAULT 0,
         gia_luc_mua INTEGER NOT NULL,
         PRIMARY KEY (don_hang_id, san_pham_id),
         FOREIGN KEY (don_hang_id) REFERENCES DonHang(id) ON DELETE CASCADE,

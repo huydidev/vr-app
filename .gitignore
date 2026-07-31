@@ -7,3 +7,9 @@ projectguilde.md
 job.md
 temp.js
 plan.md
+
+# Ignore database and uploads
+database.db
+backend/database.db
+backend/uploads/
+backend/uploads/*

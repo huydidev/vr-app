@@ -1,5 +1,6 @@
 import { useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { API_URL } from "../../config";
 
 export default function ArBanner() {
   const { id } = useParams();
@@ -7,8 +8,6 @@ export default function ArBanner() {
   const [loading, setLoading] = useState(true);
   const [addingToCart, setAddingToCart] = useState(false);
   const [message, setMessage] = useState("");
-
-  const API_URL = import.meta.env.VITE_API_URL || "";
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -48,6 +47,8 @@ export default function ArBanner() {
 
       if (res.ok) {
         setMessage("✅ Đã thêm vào giỏ!");
+        // Theo chuẩn Apple, ta có thể báo cho iOS biết để gửi sự kiện (nếu dùng Apple Pay)
+        // Nhưng ở Web chuẩn, ta hiển thị text là đủ.
       } else {
         setMessage("❌ Có lỗi xảy ra");
       }
@@ -60,8 +61,8 @@ export default function ArBanner() {
   };
 
   if (loading || !product) return (
-    <div className="w-full h-full flex items-center justify-center p-4 bg-white/80 backdrop-blur-md">
-      <span className="text-sm text-gray-500">Đang tải...</span>
+    <div className="w-full min-h-[100px] flex items-center justify-center p-4 bg-white/80 backdrop-blur-md">
+      <span className="text-sm font-bold text-red-500">{message || "Đang tải..."}</span>
     </div>
   );
 
@@ -76,7 +77,7 @@ export default function ArBanner() {
           <p className="text-red-600 font-bold mt-0.5">{product.gia.toLocaleString("vi-VN")} ₫</p>
         </div>
       </div>
-      
+
       <div className="flex flex-col items-end gap-1 ml-4">
         <button
           onClick={handleAddToCart}

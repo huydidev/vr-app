@@ -31,7 +31,7 @@ export const FOOTER_DATA = [
     links: [
       { label: "Hotline: 1900 1234", path: "#" },
       { label: "Email: cskh@vr-store.vn", path: "#" },
-      { label: "Địa chỉ: 123 Đường VR, Quận 1, TP.HCM", path: "#" }
+      { label: "Số A, Phường Xuân Khánh, Quận Ninh Kiều, Thành Phố Cần Thơ", path: "#" }
     ],
   },
 ];
