@@ -28,8 +28,8 @@ export default function BlogDetail() {
   if (!post) return <div className="p-12 text-center text-slate-500">Không tìm thấy bài viết</div>;
 
   return (
-    <div className="max-w-4xl mx-auto p-4 md:p-8">
-      <Link to="/blog" className="inline-flex items-center text-sm font-semibold text-blue-600 hover:text-blue-700 mb-8 transition-colors">
+    <div className="max-w-4xl mx-auto px-4 md:px-8 pt-0 pb-8">
+      <Link to="/blog" className="inline-flex items-center text-sm font-semibold text-blue-600 hover:text-blue-700 mb-4 transition-colors">
         <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
         Trở về Tin tức
       </Link>

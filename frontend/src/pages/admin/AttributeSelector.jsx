@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { API_URL } from '../../config';
 
-export default function AttributeSelector({ loai, label, selectedValues, onChange, danh_muc }) {
+export default function AttributeSelector({ loai, label, selectedValues, onChange, loai_san_pham }) {
   const [options, setOptions] = useState([]);
   const [isAdding, setIsAdding] = useState(false);
   const [newTen, setNewTen] = useState('');
@@ -10,14 +10,14 @@ export default function AttributeSelector({ loai, label, selectedValues, onChang
   
   useEffect(() => {
     fetchAttributes();
-  }, [danh_muc]);
+  }, [loai_san_pham]);
 
   const fetchAttributes = async () => {
     try {
       const url = new URL(`${API_URL}/api/attributes`);
       url.searchParams.append('loai', loai);
-      if (danh_muc) {
-        url.searchParams.append('loai_sp_ten', danh_muc);
+      if (loai_san_pham) {
+        url.searchParams.append('loai_sp_ten', loai_san_pham);
       }
       const res = await fetch(url);
       if (res.ok) {
@@ -34,7 +34,7 @@ export default function AttributeSelector({ loai, label, selectedValues, onChang
     try {
       const token = localStorage.getItem('token');
       const payload = { loai, ten: newTen, gia_tri: newGiaTri };
-      if (danh_muc) payload.loai_sp_ten = danh_muc;
+      if (loai_san_pham) payload.loai_sp_ten = loai_san_pham;
 
       const res = await fetch(`${API_URL}/api/attributes`, {
         method: 'POST',
@@ -46,7 +46,7 @@ export default function AttributeSelector({ loai, label, selectedValues, onChang
       });
       if (res.ok) {
         const data = await res.json();
-        const newAttr = { id: data.id, loai, ten: newTen, gia_tri: newGiaTri, loai_sp_ten: danh_muc || '' };
+        const newAttr = { id: data.id, loai, ten: newTen, gia_tri: newGiaTri, loai_sp_ten: loai_san_pham || '' };
         setOptions([...options, newAttr]);
         handleSelect(newAttr);
         setIsAdding(false);

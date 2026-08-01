@@ -5,7 +5,8 @@ import {
   updatePromotion, 
   deletePromotion, 
   validatePromotion,
-  getPublicPromotions 
+  getPublicPromotions,
+  getPublicPromotionById
 } from '../controllers/promotionController.js';
 import { authMiddleware } from '../controllers/authController.js';
 
@@ -25,6 +26,9 @@ router.delete('/:id', authMiddleware, deletePromotion);
 
 // Lấy danh sách công khai (Public)
 router.get('/public', getPublicPromotions);
+
+// Lấy chi tiết khuyến mãi công khai (Public)
+router.get('/public/:id', getPublicPromotionById);
 
 // Validate Code (Public)
 router.post('/validate', validatePromotion);

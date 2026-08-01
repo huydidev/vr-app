@@ -1,12 +1,28 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { API_URL } from "../../config";
 
 export default function Profile() {
   const [user, setUser] = useState(null);
+  const [orders, setOrders] = useState([]);
   const [stats, setStats] = useState({ totalSpent: 0, orderCount: 0 });
   const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const [activeTab, setActiveTab] = useState(location.state?.tab || 'info');
+  const [orderFilter, setOrderFilter] = useState('all');
+  const [selectedOrder, setSelectedOrder] = useState(null);
+
+  // Address states
+  const [addresses, setAddresses] = useState([]);
+  const [showAddressModal, setShowAddressModal] = useState(false);
+  const [editingAddress, setEditingAddress] = useState(null);
+  const [addressForm, setAddressForm] = useState({
+    nguoi_nhan: '', so_dien_thoai: '', tinh_thanh: '',
+    quan_huyen: '', phuong_xa: '', so_nha_ten_duong: '', la_mac_dinh: false
+  });
   
+  // Edit states
+  const [editTab, setEditTab] = useState('profile');
   const [hoTen, setHoTen] = useState("");
   const [updatingProfile, setUpdatingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState("");
@@ -34,6 +50,10 @@ export default function Profile() {
           headers: { 'Authorization': `Bearer ${token}` }
         });
 
+        const resAddresses = await fetch(`${API_URL}/api/addresses`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
         if (resUser.ok) {
           const userData = await resUser.json();
           setUser(userData.user);
@@ -42,8 +62,14 @@ export default function Profile() {
 
         if (resOrders.ok) {
           const ordersData = await resOrders.json();
+          setOrders(ordersData);
           const totalSpent = ordersData.reduce((acc, order) => acc + order.tong_tien, 0);
           setStats({ totalSpent, orderCount: ordersData.length });
+        }
+
+        if (resAddresses.ok) {
+          const addrs = await resAddresses.json();
+          setAddresses(addrs);
         }
       } catch (err) {
         console.error("Lỗi tải thông tin:", err);
@@ -72,6 +98,7 @@ export default function Profile() {
       if (res.ok) {
         setProfileMsg("Cập nhật thành công!");
         setUser(prev => ({...prev, ho_ten: hoTen}));
+        setTimeout(() => setActiveTab('info'), 1000);
       } else {
         setProfileMsg(data.message || "Lỗi cập nhật");
       }
@@ -111,119 +138,551 @@ export default function Profile() {
     }
   };
 
+  const handleSaveAddress = async (e) => {
+    e.preventDefault();
+    try {
+      const url = editingAddress ? `${API_URL}/api/addresses/${editingAddress.id}` : `${API_URL}/api/addresses`;
+      const method = editingAddress ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify(addressForm)
+      });
+      if (res.ok) {
+        setShowAddressModal(false);
+        setEditingAddress(null);
+        const resAddresses = await fetch(`${API_URL}/api/addresses`, { headers: { 'Authorization': `Bearer ${token}` } });
+        if (resAddresses.ok) setAddresses(await resAddresses.json());
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleDeleteAddress = async (id) => {
+    if (!window.confirm('Bạn có chắc chắn muốn xóa địa chỉ này?')) return;
+    try {
+      const res = await fetch(`${API_URL}/api/addresses/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const resAddresses = await fetch(`${API_URL}/api/addresses`, { headers: { 'Authorization': `Bearer ${token}` } });
+        if (resAddresses.ok) setAddresses(await resAddresses.json());
+      }
+    } catch (err) {}
+  };
+
+  const handleSetDefaultAddress = async (id) => {
+    try {
+      const res = await fetch(`${API_URL}/api/addresses/${id}/default`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const resAddresses = await fetch(`${API_URL}/api/addresses`, { headers: { 'Authorization': `Bearer ${token}` } });
+        if (resAddresses.ok) setAddresses(await resAddresses.json());
+      }
+    } catch (err) {}
+  };
+
   if (loading) return <div className="p-12 text-center text-slate-500">Đang tải thông tin...</div>;
   if (!user) return <div className="p-12 text-center text-slate-500">Lỗi tải thông tin cá nhân.</div>;
 
-  let memberTier = "Thành viên Mới";
-  let tierColor = "bg-slate-100 text-slate-700";
-  if (stats.totalSpent > 20000000) {
-    memberTier = "Thành viên Kim Cương";
-    tierColor = "bg-sky-100 text-sky-700 border border-sky-200";
-  } else if (stats.totalSpent > 10000000) {
-    memberTier = "Thành viên Vàng";
-    tierColor = "bg-blue-100 text-blue-700 border border-blue-200";
-  } else if (stats.totalSpent > 5000000) {
-    memberTier = "Thành viên Bạc";
-    tierColor = "bg-slate-200 text-slate-800 border border-slate-300";
-  }
+  const getStatusText = (status) => {
+    switch (status) {
+      case 1: return <span className="px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-medium whitespace-nowrap">Chờ xác nhận</span>;
+      case 2: return <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium whitespace-nowrap">Đang giao</span>;
+      case 3: return <span className="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium whitespace-nowrap">Hoàn tất</span>;
+      case 4: return <span className="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xs font-medium whitespace-nowrap">Đã hủy</span>;
+      default: return <span className="px-3 py-1 bg-slate-100 text-slate-800 rounded-full text-xs font-medium whitespace-nowrap">Không rõ</span>;
+    }
+  };
 
-  return (
-    <div className="max-w-4xl mx-auto p-4 md:p-8 space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-slate-900">Tài khoản của tôi</h1>
+  const renderProfileInfo = () => (
+    <div className="p-6 md:p-8 animate-fade-in">
+      <h3 className="text-lg font-bold text-slate-800 mb-4">Thống kê mua sắm</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8 pb-8 border-b border-slate-100">
+        <div className="p-4 bg-slate-50 rounded border border-slate-100 text-center">
+          <p className="text-sm font-medium text-slate-500 mb-1">Tổng tiền đã chi</p>
+          <p className="text-2xl font-bold text-blue-800">{stats.totalSpent.toLocaleString('vi-VN')} ₫</p>
+        </div>
+        <div className="p-4 bg-slate-50 rounded border border-slate-100 text-center">
+          <p className="text-sm font-medium text-slate-500 mb-1">Số đơn hàng</p>
+          <p className="text-2xl font-bold text-slate-800">{stats.orderCount}</p>
+        </div>
+      </div>
+
+      <h3 className="text-lg font-bold text-slate-800 mb-4">Thông tin tài khoản</h3>
+      <div className="mb-2">
+        <div className="grid grid-cols-3 gap-4 mb-4">
+          <div className="text-slate-500 text-sm text-right font-medium">Tên đăng nhập</div>
+          <div className="col-span-2 text-slate-800 font-medium">{user.username || user.so_dien_thoai}</div>
+        </div>
+        <div className="grid grid-cols-3 gap-4 mb-4">
+          <div className="text-slate-500 text-sm text-right font-medium">Họ & Tên</div>
+          <div className="col-span-2 text-slate-800 font-medium">{user.ho_ten || 'Chưa cập nhật'}</div>
+        </div>
+        <div className="grid grid-cols-3 gap-4 mb-4">
+          <div className="text-slate-500 text-sm text-right font-medium">Số điện thoại</div>
+          <div className="col-span-2 text-slate-800 font-medium">{user.so_dien_thoai || 'Chưa cập nhật'}</div>
+        </div>
+        <div className="grid grid-cols-3 gap-4 mt-6">
+          <div className="col-start-2 col-span-2">
+            <button onClick={() => setActiveTab('edit')} className="px-6 py-2 bg-blue-800 hover:bg-blue-900 text-white rounded transition-colors font-medium text-sm shadow-sm">
+              Sửa hồ sơ
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderAddresses = () => (
+    <div className="p-6 md:p-8 animate-fade-in h-full flex flex-col">
+      <div className="border-b border-slate-100 pb-4 mb-6 flex justify-between items-center">
+        <div>
+          <h2 className="text-xl font-bold text-slate-800">Địa chỉ của tôi</h2>
+          <p className="text-sm text-slate-500">Quản lý thông tin giao hàng</p>
+        </div>
         <button 
           onClick={() => {
-            localStorage.removeItem("token");
-            navigate("/login");
+            setEditingAddress(null);
+            setAddressForm({ nguoi_nhan: '', so_dien_thoai: '', tinh_thanh: '', quan_huyen: '', phuong_xa: '', so_nha_ten_duong: '', la_mac_dinh: false });
+            setShowAddressModal(true);
           }}
-          className="px-4 py-2 text-red-600 bg-red-50 hover:bg-red-100 font-semibold rounded-lg transition-colors"
+          className="text-sm font-medium text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition-colors border border-blue-200"
         >
-          Đăng xuất
+          + Thêm địa chỉ mới
+        </button>
+      </div>
+      
+      {addresses.length > 0 ? (
+        <div className="space-y-4 overflow-y-auto pr-2 custom-scrollbar flex-1" style={{ maxHeight: '260px' }}>
+          {addresses.map(addr => (
+            <div key={addr.id} className={`p-4 border rounded relative ${addr.la_mac_dinh === 1 ? 'border-blue-800 bg-blue-50/10' : 'border-slate-200 bg-white'}`}>
+              {addr.la_mac_dinh === 1 && (
+                <span className="absolute top-4 right-4 text-xs font-medium border border-blue-800 text-blue-800 px-2.5 py-0.5 rounded-sm">Mặc định</span>
+              )}
+              <div className="pr-20">
+                <p className="font-bold text-slate-800 flex items-center gap-2 mb-1">
+                  {addr.nguoi_nhan} 
+                  <span className="text-slate-300 font-normal">|</span> 
+                  <span className="text-slate-600 font-medium">{addr.so_dien_thoai}</span>
+                </p>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {addr.so_nha_ten_duong}, {addr.phuong_xa}, {addr.quan_huyen}, {addr.tinh_thanh}
+                </p>
+              </div>
+              <div className="flex gap-3 mt-3 pt-3 border-t border-slate-100">
+                {addr.la_mac_dinh !== 1 && (
+                  <button onClick={() => handleSetDefaultAddress(addr.id)} className="text-xs font-medium text-slate-500 hover:text-blue-600 transition-colors">Thiết lập mặc định</button>
+                )}
+                <button 
+                  onClick={() => {
+                    setEditingAddress(addr);
+                    setAddressForm({
+                      nguoi_nhan: addr.nguoi_nhan, so_dien_thoai: addr.so_dien_thoai,
+                      tinh_thanh: addr.tinh_thanh, quan_huyen: addr.quan_huyen,
+                      phuong_xa: addr.phuong_xa, so_nha_ten_duong: addr.so_nha_ten_duong,
+                      la_mac_dinh: addr.la_mac_dinh === 1
+                    });
+                    setShowAddressModal(true);
+                  }}
+                  className="text-xs font-medium text-blue-800 hover:underline transition-colors"
+                >Cập nhật</button>
+                {addr.la_mac_dinh !== 1 && (
+                  <button onClick={() => handleDeleteAddress(addr.id)} className="text-xs font-medium text-red-500 hover:underline transition-colors">Xóa</button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="text-center py-8 bg-slate-50 rounded-xl border border-slate-100 flex-1 flex flex-col items-center justify-center">
+          <p className="text-slate-500 text-sm mb-3">Bạn chưa có địa chỉ nào.</p>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderOrderHistory = () => {
+    const filteredOrders = orders.filter(o => orderFilter === 'all' || o.trang_thai === orderFilter);
+    return (
+      <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 md:mb-4 border-b border-slate-100 pb-4 md:pb-0">
+          <h3 className="text-lg font-bold text-slate-800">Lịch sử Đơn hàng</h3>
+          
+          {/* Nút lọc cho Mobile */}
+          <select 
+            value={orderFilter}
+            onChange={(e) => setOrderFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+            className="md:hidden px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 cursor-pointer"
+          >
+            <option value="all">Tất cả trạng thái</option>
+            <option value="1">Chờ xác nhận</option>
+            <option value="2">Đang giao</option>
+            <option value="3">Hoàn thành</option>
+            <option value="4">Đã hủy</option>
+          </select>
+        </div>
+
+        {/* Tab lọc cho Desktop */}
+        <div className="hidden md:flex gap-2 pb-4 mb-2 border-b border-slate-100">
+          {[{id: 'all', label: 'Tất cả'}, {id: 1, label: 'Chờ xác nhận'}, {id: 2, label: 'Đang giao'}, {id: 3, label: 'Hoàn thành'}, {id: 4, label: 'Đã hủy'}].map(f => (
+            <button 
+              key={f.id}
+              onClick={() => setOrderFilter(f.id)}
+              className={`px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors border-b-2 ${
+                orderFilter === f.id ? 'border-blue-800 text-blue-800' : 'border-transparent text-slate-600 hover:text-blue-800'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {filteredOrders.length === 0 ? (
+          <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-200">
+            <p className="text-slate-500 mb-4">Không có đơn hàng nào trong mục này.</p>
+            {orderFilter === 'all' && (
+              <Link to="/san-pham" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">Khám phá sản phẩm</Link>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {filteredOrders.map((order) => (
+              <div 
+                key={order.id} 
+                className="bg-white rounded shadow-sm border border-slate-200 overflow-hidden cursor-pointer hover:border-blue-800 hover:shadow transition-all group"
+                onClick={() => setSelectedOrder(order)}
+              >
+                {/* Header Card */}
+                <div className="bg-slate-50 p-4 border-b border-slate-200 flex justify-between items-center gap-4 group-hover:bg-blue-50/30 transition-colors">
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Mã đơn hàng</p>
+                    <p className="font-bold text-slate-800">#{order.id.split('-')[0].toUpperCase()}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Ngày đặt</p>
+                    <p className="font-medium text-slate-800">
+                      {new Date(order.thoi_gian_tao || order.ngay_dat).toLocaleDateString('vi-VN')}
+                    </p>
+                  </div>
+                </div>
+                
+                {/* Danh sách SP (tối đa 3) */}
+                <div className="p-4 space-y-3">
+                  {order.items?.slice(0, 3).map((item) => (
+                    <div key={item.san_pham_id} className="flex gap-4 items-center">
+                      <img 
+                        src={item.hinh_anh_url || "https://via.placeholder.com/150"} 
+                        alt={item.ten} 
+                        className="w-12 h-12 object-cover rounded-lg bg-slate-100 border border-slate-200"
+                      />
+                      <div className="flex-1">
+                        <h4 className="font-bold text-slate-800 text-sm line-clamp-1">{item.ten}</h4>
+                        <p className="text-xs text-slate-500 mt-0.5">SL: {item.so_luong}</p>
+                      </div>
+                      <div className="font-bold text-slate-700 text-sm">
+                        {(item.gia_luc_mua || 0).toLocaleString('vi-VN')} ₫
+                      </div>
+                    </div>
+                  ))}
+                  {order.items?.length > 3 && (
+                    <p className="text-sm text-center text-slate-500 font-medium py-1">
+                      + {order.items.length - 3} sản phẩm khác
+                    </p>
+                  )}
+                </div>
+
+                {/* Footer Tổng tiền */}
+                <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-col gap-3">
+                  <div className="flex justify-end">
+                    {getStatusText(order.trang_thai)}
+                  </div>
+                  <div className="flex justify-between items-center pt-2 border-t border-slate-200/60">
+                    <span className="text-slate-600 font-medium text-sm">Tổng tiền</span>
+                    <span className="text-lg font-bold text-blue-700">{order.tong_tien.toLocaleString('vi-VN')} ₫</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderEditProfile = () => (
+    <div className="p-6 md:p-8 animate-fade-in">
+      <div className="flex gap-8 border-b border-slate-100 mb-6">
+        <button 
+          onClick={() => setEditTab('profile')}
+          className={`pb-4 font-medium text-base transition-colors border-b-2 ${editTab === 'profile' ? 'border-blue-800 text-blue-800' : 'border-transparent text-slate-500 hover:text-blue-800'}`}
+        >
+          Cập nhật hồ sơ
+        </button>
+        <button 
+          onClick={() => setEditTab('password')}
+          className={`pb-4 font-medium text-base transition-colors border-b-2 ${editTab === 'password' ? 'border-blue-800 text-blue-800' : 'border-transparent text-slate-500 hover:text-blue-800'}`}
+        >
+          Đổi mật khẩu
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-1 space-y-6">
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 text-center flex flex-col items-center">
-            <div className="w-24 h-24 bg-gradient-to-tr from-blue-500 to-indigo-700 text-white rounded-full flex items-center justify-center text-3xl font-extrabold shadow-lg mb-4">
-              {user.ho_ten ? user.ho_ten.charAt(0).toUpperCase() : 'U'}
+      {editTab === 'profile' ? (
+        <form onSubmit={handleUpdateProfile} className="space-y-4 animate-fade-in">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Số điện thoại (Không thể đổi)</label>
+            <input type="text" value={user.so_dien_thoai || ''} disabled className="w-full p-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Họ tên *</label>
+            <input type="text" value={hoTen} onChange={e => setHoTen(e.target.value)} required className="w-full p-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
+          </div>
+          <div className="flex items-center gap-4 pt-2">
+            <button type="submit" disabled={updatingProfile} className="px-6 py-2.5 bg-blue-800 hover:bg-blue-900 text-white font-medium rounded transition-colors shadow-sm">
+              {updatingProfile ? 'Đang lưu...' : 'Lưu Thay Đổi'}
+            </button>
+            {profileMsg && <span className="text-sm font-medium text-blue-600">{profileMsg}</span>}
+          </div>
+        </form>
+      ) : (
+        <form onSubmit={handleChangePassword} className="space-y-4 animate-fade-in">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Mật khẩu hiện tại *</label>
+            <input type="password" value={passwords.currentPassword} onChange={e => setPasswords({...passwords, currentPassword: e.target.value})} required className="w-full p-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Mật khẩu mới *</label>
+            <input type="password" value={passwords.newPassword} onChange={e => setPasswords({...passwords, newPassword: e.target.value})} required className="w-full p-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
+          </div>
+          <div className="flex items-center gap-4 pt-2">
+            <button type="submit" disabled={updatingPass} className="px-6 py-2.5 bg-blue-800 hover:bg-blue-900 text-white font-medium rounded transition-colors shadow-sm">
+              {updatingPass ? 'Đang xử lý...' : 'Đổi Mật Khẩu'}
+            </button>
+            {passMsg && <span className="text-sm font-medium text-emerald-600">{passMsg}</span>}
+          </div>
+        </form>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="bg-slate-50 min-h-[80vh] py-6 px-4 md:px-6 rounded-2xl">
+      <div className="w-full max-w-6xl mx-auto flex flex-col md:flex-row gap-6 md:gap-8">
+          
+          {/* Sidebar */}
+          <div className="w-full md:w-64 flex-shrink-0">
+            {/* Shopee Avatar Area */}
+            <div className="flex items-center gap-4 py-4 mb-4 border-b border-slate-200">
+              <div className="w-12 h-12 bg-blue-100 text-blue-800 rounded-full flex items-center justify-center text-xl font-bold shrink-0 shadow-sm border border-blue-200">
+                {user.ho_ten ? user.ho_ten.charAt(0).toUpperCase() : 'U'}
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="font-bold text-slate-800 truncate text-sm">{user.username || user.ho_ten}</h3>
+                <button onClick={() => setActiveTab('edit')} className="text-xs text-slate-500 hover:text-blue-800 flex items-center gap-1 mt-0.5 font-medium transition-colors">
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                  Sửa Hồ Sơ
+                </button>
+              </div>
             </div>
-            <h2 className="text-xl font-bold text-slate-900">{user.ho_ten}</h2>
-            <p className="text-slate-500 text-sm mt-1">{user.so_dien_thoai || 'Chưa cập nhật SĐT'}</p>
-            <div className={`mt-4 px-4 py-1.5 rounded-full text-xs font-bold ${tierColor}`}>
-              {memberTier}
+
+            {/* Shopee Menu Links */}
+            <div className="space-y-1">
+              <details className="group">
+                <summary className="font-semibold text-slate-800 flex items-center justify-between gap-2 mb-2 px-2 cursor-pointer select-none">
+                  <div className="flex items-center gap-2">
+                    <svg className="w-5 h-5 text-blue-800" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                    Tài khoản của tôi
+                  </div>
+                  <svg className="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                </summary>
+                <div className="pl-9 space-y-3 pb-3 mt-1">
+                  <button onClick={() => setActiveTab('info')} className={`block text-sm text-left w-full hover:text-blue-800 transition-colors ${activeTab === 'info' ? 'text-blue-800 font-medium' : 'text-slate-600'}`}>Hồ sơ</button>
+                  <button onClick={() => setActiveTab('addresses')} className={`block text-sm text-left w-full hover:text-blue-800 transition-colors ${activeTab === 'addresses' ? 'text-blue-800 font-medium' : 'text-slate-600'}`}>Địa chỉ</button>
+                  <button onClick={() => setActiveTab('edit')} className={`block text-sm text-left w-full hover:text-blue-800 transition-colors ${activeTab === 'edit' ? 'text-blue-800 font-medium' : 'text-slate-600'}`}>Đổi mật khẩu</button>
+                </div>
+              </details>
+
+              <button onClick={() => setActiveTab('orders')} className={`w-full flex items-center gap-2 px-2 py-2 mt-2 rounded transition-colors ${activeTab === 'orders' ? 'text-blue-800 font-semibold' : 'text-slate-800 font-semibold hover:text-blue-800'}`}>
+                <svg className="w-5 h-5 text-blue-800" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                Đơn Mua
+              </button>
+              
+              <button 
+                onClick={() => {
+                  localStorage.removeItem("token");
+                  navigate("/login");
+                }}
+                className="w-full flex items-center gap-2 px-2 py-2 mt-4 text-red-600 hover:bg-red-50 rounded transition-colors font-semibold"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                Đăng xuất
+              </button>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="p-4 bg-slate-50 border-b border-slate-100 font-semibold text-slate-700">
-              Menu quản lý
+          {/* Main Content Area */}
+          <div className="flex-1 min-w-0 bg-white rounded shadow-sm border border-slate-200">
+            {activeTab === 'info' && renderProfileInfo()}
+            {activeTab === 'orders' && renderOrderHistory()}
+            {activeTab === 'addresses' && renderAddresses()}
+            {activeTab === 'edit' && renderEditProfile()}
+          </div>
+        </div>
+      {selectedOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onClick={() => setSelectedOrder(null)}>
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]" onClick={e => e.stopPropagation()}>
+            <div className="p-4 md:p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h2 className="text-xl font-bold text-slate-800">Chi tiết Đơn hàng</h2>
+              <div className="font-bold text-slate-800 uppercase bg-white px-3 py-1 rounded-lg border border-slate-200">
+                #{selectedOrder.id.split('-')[0]}
+              </div>
             </div>
-            <div className="flex flex-col">
-              <Link to="/profile" className="px-4 py-3 text-sm font-medium text-blue-700 bg-blue-50 border-l-4 border-blue-600">
-                Thông tin cá nhân
-              </Link>
-              <Link to="/my-orders" className="px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors border-l-4 border-transparent">
-                Lịch sử mua hàng
-              </Link>
+
+            <div className="p-4 md:p-6 overflow-y-auto space-y-6">
+              <div className="flex flex-wrap gap-4 items-center justify-between p-4 bg-blue-50/50 rounded-xl border border-blue-100">
+                <div>
+                  <p className="text-sm text-blue-600 font-medium mb-1">Trạng thái hiện tại</p>
+                  {getStatusText(selectedOrder.trang_thai)}
+                </div>
+                <div className="text-right">
+                  <p className="text-sm text-slate-500 mb-1">Ngày đặt hàng</p>
+                  <p className="font-bold text-slate-800">{new Date(selectedOrder.thoi_gian_tao || selectedOrder.ngay_dat).toLocaleString('vi-VN')}</p>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="font-bold text-slate-800 mb-3 border-b border-slate-100 pb-2">Danh sách sản phẩm</h3>
+                <div className="space-y-4">
+                  {selectedOrder.items?.map(item => (
+                    <div key={item.san_pham_id} className="flex gap-4 items-center">
+                      <img src={item.hinh_anh_url || "https://via.placeholder.com/150"} className="w-16 h-16 object-cover rounded-lg border border-slate-200" />
+                      <div className="flex-1">
+                        <h4 className="font-bold text-slate-800 text-sm">{item.ten}</h4>
+                        <div className="text-sm text-slate-500 flex gap-4 mt-1">
+                          <span>Đơn giá: {(item.gia_luc_mua || 0).toLocaleString('vi-VN')} ₫</span>
+                          <span>SL: <b className="text-slate-700">{item.so_luong}</b></span>
+                        </div>
+                      </div>
+                      <div className="font-bold text-slate-800">
+                        {((item.gia_luc_mua || 0) * item.so_luong).toLocaleString('vi-VN')} ₫
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {(() => {
+                const subTotal = selectedOrder.items?.reduce((sum, item) => sum + (item.gia_luc_mua || 0) * item.so_luong, 0) || 0;
+                const discount = subTotal > selectedOrder.tong_tien ? subTotal - selectedOrder.tong_tien : 0;
+                const paymentMethod = selectedOrder.phuong_thuc_thanh_toan === 2 ? 'Chuyển khoản' : selectedOrder.phuong_thuc_thanh_toan === 3 ? 'Thẻ tín dụng' : 'Thanh toán khi nhận hàng (COD)';
+                const isPaid = selectedOrder.trang_thai === 3 || selectedOrder.phuong_thuc_thanh_toan > 1;
+
+                return (
+                  <div>
+                    <h3 className="font-bold text-slate-800 mb-3 border-b border-slate-100 pb-2">Thông tin thanh toán</h3>
+                    <div className="space-y-3 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Giá ban đầu</span>
+                        <span className="font-medium text-slate-800">{subTotal.toLocaleString('vi-VN')} ₫</span>
+                      </div>
+                      {discount > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Số tiền giảm giá</span>
+                          <span className="font-medium text-emerald-600">- {discount.toLocaleString('vi-VN')} ₫</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Phương thức thanh toán</span>
+                        <span className="font-medium text-slate-800">{paymentMethod}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Trạng thái thanh toán</span>
+                        <span className={`font-medium ${isPaid ? 'text-green-600' : 'text-amber-600'}`}>
+                          {isPaid ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between pt-3 border-t border-slate-100 mt-2">
+                        <span className="font-bold text-slate-800 text-base">Tổng cộng</span>
+                        <span className="font-bold text-blue-700 text-xl">{selectedOrder.tong_tien.toLocaleString('vi-VN')} ₫</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+            
+            <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+              <button onClick={() => setSelectedOrder(null)} className="px-6 py-2.5 bg-slate-800 text-white rounded-xl hover:bg-slate-900 transition-colors font-medium">
+                Đóng lại
+              </button>
             </div>
           </div>
         </div>
+      )}
 
-        <div className="md:col-span-2 space-y-6">
-          <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
-            <h3 className="text-lg font-bold text-slate-800 mb-6">Thống kê mua sắm</h3>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                <p className="text-sm font-medium text-slate-500 mb-1">Tổng tiền đã chi</p>
-                <p className="text-2xl font-extrabold text-blue-600">{stats.totalSpent.toLocaleString('vi-VN')} ₫</p>
-              </div>
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                <p className="text-sm font-medium text-slate-500 mb-1">Số đơn hàng</p>
-                <p className="text-2xl font-extrabold text-slate-900">{stats.orderCount}</p>
-              </div>
+      {/* Address Form Modal */}
+      {showAddressModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onClick={() => setShowAddressModal(false)}>
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+            <div className="p-4 md:p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h2 className="text-lg font-bold text-slate-800">{editingAddress ? 'Cập nhật địa chỉ' : 'Thêm địa chỉ mới'}</h2>
+              <button onClick={() => setShowAddressModal(false)} className="text-slate-400 hover:text-slate-600 transition-colors">
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
             </div>
-          </div>
+            
+            <form onSubmit={handleSaveAddress} className="p-4 md:p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Họ và tên</label>
+                  <input type="text" required value={addressForm.nguoi_nhan} onChange={e => setAddressForm({...addressForm, nguoi_nhan: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Nhập họ tên" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Số điện thoại</label>
+                  <input type="tel" required value={addressForm.so_dien_thoai} onChange={e => setAddressForm({...addressForm, so_dien_thoai: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Số điện thoại" />
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Tỉnh/Thành phố</label>
+                  <input type="text" required value={addressForm.tinh_thanh} onChange={e => setAddressForm({...addressForm, tinh_thanh: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Tỉnh/Thành phố" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Quận/Huyện</label>
+                  <input type="text" required value={addressForm.quan_huyen} onChange={e => setAddressForm({...addressForm, quan_huyen: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Quận/Huyện" />
+                </div>
+              </div>
 
-          <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
-            <h3 className="text-lg font-bold text-slate-800 mb-6">Cập nhật thông tin</h3>
-            <form onSubmit={handleUpdateProfile} className="space-y-4 mb-8">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Số điện thoại (Không thể đổi)</label>
-                <input type="text" value={user.so_dien_thoai || ''} disabled className="w-full p-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed" />
+                <label className="block text-xs font-medium text-slate-700 mb-1">Phường/Xã</label>
+                <input type="text" required value={addressForm.phuong_xa} onChange={e => setAddressForm({...addressForm, phuong_xa: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Phường/Xã" />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Họ tên *</label>
-                <input type="text" value={hoTen} onChange={e => setHoTen(e.target.value)} required className="w-full p-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
-              </div>
-              <div className="flex items-center gap-4">
-                <button type="submit" disabled={updatingProfile} className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-colors">
-                  {updatingProfile ? 'Đang lưu...' : 'Lưu Thay Đổi'}
-                </button>
-                {profileMsg && <span className="text-sm font-medium text-blue-600">{profileMsg}</span>}
-              </div>
-            </form>
 
-            <h3 className="text-lg font-bold text-slate-800 mb-6 pt-6 border-t border-slate-100">Đổi Mật Khẩu</h3>
-            <form onSubmit={handleChangePassword} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Mật khẩu hiện tại *</label>
-                <input type="password" value={passwords.currentPassword} onChange={e => setPasswords({...passwords, currentPassword: e.target.value})} required className="w-full p-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
+                <label className="block text-xs font-medium text-slate-700 mb-1">Địa chỉ cụ thể</label>
+                <textarea required value={addressForm.so_nha_ten_duong} onChange={e => setAddressForm({...addressForm, so_nha_ten_duong: e.target.value})} rows="2" className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Số nhà, Tên đường..."></textarea>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Mật khẩu mới *</label>
-                <input type="password" value={passwords.newPassword} onChange={e => setPasswords({...passwords, newPassword: e.target.value})} required className="w-full p-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
+
+              <div className="flex items-center gap-2 pt-2">
+                <input type="checkbox" id="la_mac_dinh" checked={addressForm.la_mac_dinh} onChange={e => setAddressForm({...addressForm, la_mac_dinh: e.target.checked})} className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500" />
+                <label htmlFor="la_mac_dinh" className="text-sm text-slate-700 font-medium cursor-pointer">Đặt làm địa chỉ mặc định</label>
               </div>
-              <div className="flex items-center gap-4">
-                <button type="submit" disabled={updatingPass} className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition-colors">
-                  {updatingPass ? 'Đang xử lý...' : 'Đổi Mật Khẩu'}
+
+              <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
+                <button type="button" onClick={() => setShowAddressModal(false)} className="px-5 py-2.5 rounded-lg text-slate-600 font-medium hover:bg-slate-100 transition-colors">Hủy</button>
+                <button type="submit" className="px-5 py-2.5 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors shadow-sm">
+                  {editingAddress ? 'Lưu thay đổi' : 'Hoàn thành'}
                 </button>
-                {passMsg && <span className="text-sm font-medium text-emerald-600">{passMsg}</span>}
               </div>
             </form>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

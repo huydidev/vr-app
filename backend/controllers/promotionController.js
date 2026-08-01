@@ -155,3 +155,23 @@ export const getPublicPromotions = async (req, res) => {
     res.status(500).json({ message: 'Lỗi server' });
   }
 };
+
+// GET /api/promotions/public/:id
+export const getPublicPromotionById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const promos = await query(`
+      SELECT * FROM KhuyenMai 
+      WHERE id = ?
+    `, [id]);
+    
+    if (promos.length === 0) {
+      return res.status(404).json({ message: 'Không tìm thấy khuyến mãi' });
+    }
+    
+    res.json(promos[0]);
+  } catch (error) {
+    console.error('Lỗi lấy chi tiết khuyến mãi:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};

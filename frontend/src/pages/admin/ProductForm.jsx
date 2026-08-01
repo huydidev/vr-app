@@ -21,6 +21,8 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
   const [isPriceModalOpen, setIsPriceModalOpen] = useState(false);
   const [showEditorModal, setShowEditorModal] = useState(false);
   const [categories, setCategories] = useState([]);
+  const [productTypes, setProductTypes] = useState([]);
+  const [toastMsg, setToastMsg] = useState(null);
   
   const showToast = (msg, isError = false) => {
     setToastMsg({ msg, isError });
@@ -32,6 +34,7 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
     gia_nhap: '',
     gia: '',
     danh_muc: '',
+    loai_san_pham: '',
     hinh_anh_url: '',
     ds_hinh_anh: [],
     has_3d: false,
@@ -51,18 +54,25 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
   const quillInstance = useRef(null);
 
   useEffect(() => {
-    const fetchCategories = async () => {
+    const fetchData = async () => {
       try {
-        const res = await fetch(`${API_URL}/api/product-types`);
-        if (res.ok) {
-          const data = await res.json();
-          setCategories(data.map(d => d.ten));
+        const [resCat, resType] = await Promise.all([
+          fetch(`${API_URL}/api/categories`),
+          fetch(`${API_URL}/api/product-types`)
+        ]);
+        if (resCat.ok) {
+          const dataCat = await resCat.json();
+          setCategories(dataCat.map(d => d.ten));
+        }
+        if (resType.ok) {
+          const dataType = await resType.json();
+          setProductTypes(dataType.map(d => d.ten));
         }
       } catch (e) {
         console.error(e);
       }
     };
-    fetchCategories();
+    fetchData();
   }, []);
 
   useEffect(() => {
@@ -76,7 +86,8 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
               ten: data.ten,
               gia_nhap: data.gia_nhap !== undefined ? data.gia_nhap : '',
               gia: data.gia,
-              danh_muc: data.danh_muc,
+              danh_muc: data.danh_muc || '',
+              loai_san_pham: data.loai_san_pham || '',
               hinh_anh_url: data.hinh_anh_url || '',
               ton_kho: data.ton_kho !== undefined ? data.ton_kho : 0,
               ton_kho_hien_tai: data.ton_kho !== undefined ? data.ton_kho : 0,
@@ -426,24 +437,41 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <div className="flex justify-between items-center">
-                <label className="text-sm font-medium text-slate-700">Dòng sản phẩm (Loại SP)</label>
-                <a href="/admin/product-types" target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:underline">
-                  Quản lý Cấu trúc
-                </a>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-slate-700">Danh mục (Không gian)</label>
+                <select 
+                  name="danh_muc"
+                  value={formData.danh_muc}
+                  onChange={handleChange}
+                  className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
+                >
+                  <option value="">-- Không phân loại --</option>
+                  {categories.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
               </div>
-              <select 
-                name="danh_muc"
-                value={formData.danh_muc}
-                onChange={handleChange}
-                className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
-              >
-                <option value="">-- Không phân loại (Tất cả) --</option>
-                {categories.map(cat => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
+
+              <div className="flex flex-col gap-1.5">
+                <div className="flex justify-between items-center">
+                  <label className="text-sm font-medium text-slate-700">Dòng / Loại SP</label>
+                  <a href="/admin/product-types" target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:underline">
+                    Quản lý Cấu trúc
+                  </a>
+                </div>
+                <select 
+                  name="loai_san_pham"
+                  value={formData.loai_san_pham}
+                  onChange={handleChange}
+                  className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
+                >
+                  <option value="">-- Không phân loại (Tất cả) --</option>
+                  {productTypes.map(type => (
+                    <option key={type} value={type}>{type}</option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {/* MÔ TẢ CHI TIẾT & 3D NẰM DƯỚI DANH MỤC */}
@@ -651,7 +679,7 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
                     <AttributeSelector 
                       loai="kich_thuoc" 
                       label="Kích thước" 
-                      danh_muc={formData.danh_muc}
+                      loai_san_pham={formData.loai_san_pham}
                       selectedValues={phanLoai.kich_thuoc || []} 
                       onChange={v => {
                         setFormData(p => {
@@ -666,7 +694,7 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
                     <AttributeSelector 
                       loai="mau_sac" 
                       label="Màu sắc" 
-                      danh_muc={formData.danh_muc}
+                      loai_san_pham={formData.loai_san_pham}
                       selectedValues={phanLoai.mau_sac || []} 
                       onChange={v => {
                         setFormData(p => {
@@ -679,7 +707,7 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
                     <AttributeSelector 
                       loai="chat_lieu" 
                       label="Chất liệu" 
-                      danh_muc={formData.danh_muc}
+                      loai_san_pham={formData.loai_san_pham}
                       selectedValues={phanLoai.chat_lieu || []} 
                       onChange={v => {
                         setFormData(p => {

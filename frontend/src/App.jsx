@@ -29,6 +29,7 @@ import BlogDetail from "./pages/client/BlogDetail.jsx";
 import StaticPage from "./pages/client/StaticPage.jsx";
 import ArBanner from "./pages/client/ArBanner.jsx";
 import Promotions from "./pages/client/Promotions.jsx";
+import PromotionDetail from "./pages/client/PromotionDetail.jsx";
 
 function App() {
   return (
@@ -48,6 +49,8 @@ function App() {
             <Route path="san-pham" element={<ProductList />} />
             <Route path="san-pham/:id" element={<ProductDetail />} />
             <Route path="khuyen-mai" element={<Promotions />} />
+            <Route path="khuyen-mai/:id" element={<PromotionDetail />} />
+            <Route path="tin-tuc" element={<Blog />} />
             <Route path="cart" element={<Cart />} />
             <Route path="checkout" element={<Checkout />} />
             <Route path="my-orders" element={<OrderHistory />} />

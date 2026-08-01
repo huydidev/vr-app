@@ -111,6 +111,7 @@ export const getProductById = async (req, res) => {
     
     let max_discount_amount = 0;
     let phan_tram_giam = 0;
+    let giam_toi_da_info = 0;
     for (const promo of promos) {
       if (!promo.ap_dung_cho_danh_muc || promo.ap_dung_cho_danh_muc === product.danh_muc) {
         if (promo.dieu_kien_san_pham && product.gia < promo.dieu_kien_san_pham) {
@@ -124,6 +125,7 @@ export const getProductById = async (req, res) => {
           max_discount_amount = discount_amount;
           phan_tram_giam = promo.giam_gia;
           product.thong_tin_khuyen_mai = promo.noi_dung;
+          giam_toi_da_info = promo.giam_toi_da || 0;
         }
       }
     }
@@ -131,6 +133,7 @@ export const getProductById = async (req, res) => {
     if (max_discount_amount > 0) {
       product.phan_tram_giam_gia = phan_tram_giam;
       product.gia_khuyen_mai = product.gia - max_discount_amount;
+      product.giam_toi_da = giam_toi_da_info;
     }
 
     res.json(product);
@@ -148,7 +151,7 @@ export const createProduct = async (req, res) => {
       return res.status(403).json({ message: 'Chỉ Admin mới có quyền thực hiện' });
     }
 
-    const { ten, mo_ta, gia_nhap, gia, danh_muc, hinh_anh_url, has_3d, mo_hinh_url, ios_mo_hinh_url, ton_kho, ds_hinh_anh, ds_kich_thuoc, ds_mau_sac, ds_chat_lieu, ds_phan_loai } = req.body;
+    const { ten, mo_ta, gia_nhap, gia, danh_muc, loai_san_pham, hinh_anh_url, has_3d, mo_hinh_url, ios_mo_hinh_url, ton_kho, ds_hinh_anh, ds_kich_thuoc, ds_mau_sac, ds_chat_lieu, ds_phan_loai } = req.body;
     
     if (!ten || gia === undefined) {
       return res.status(400).json({ message: 'Vui lòng nhập tên và giá sản phẩm' });
@@ -166,8 +169,8 @@ export const createProduct = async (req, res) => {
     try {
       const newId = await generateProductId();
       await execute(
-        'INSERT INTO SanPham (id, ten, mo_ta, gia_nhap, gia, danh_muc, hinh_anh_url, has_3d, mo_hinh_url, ios_mo_hinh_url, ton_kho, ds_hinh_anh, ds_kich_thuoc, ds_mau_sac, ds_chat_lieu, ds_phan_loai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [newId, ten, mo_ta || '', importPrice, gia, danh_muc || 'Khác', hinh_anh_url || '', has_3d ? 1 : 0, mo_hinh_url || '', ios_mo_hinh_url || '', ton_kho !== undefined ? ton_kho : 10, dsHinhAnhStr, dsKichThuocStr, dsMauSacStr, dsChatLieuStr, dsPhanLoaiStr]
+        'INSERT INTO SanPham (id, ten, mo_ta, gia_nhap, gia, danh_muc, loai_san_pham, hinh_anh_url, has_3d, mo_hinh_url, ios_mo_hinh_url, ton_kho, ds_hinh_anh, ds_kich_thuoc, ds_mau_sac, ds_chat_lieu, ds_phan_loai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [newId, ten, mo_ta || '', importPrice, gia, danh_muc || 'Khác', loai_san_pham || '', hinh_anh_url || '', has_3d ? 1 : 0, mo_hinh_url || '', ios_mo_hinh_url || '', ton_kho !== undefined ? ton_kho : 10, dsHinhAnhStr, dsKichThuocStr, dsMauSacStr, dsChatLieuStr, dsPhanLoaiStr]
       );
       await execute('COMMIT');
       res.status(201).json({ message: 'Thêm sản phẩm thành công', id: newId });
@@ -190,7 +193,7 @@ export const updateProduct = async (req, res) => {
     }
 
     const { id } = req.params;
-    const { ten, mo_ta, gia_nhap, gia, danh_muc, hinh_anh_url, has_3d, mo_hinh_url, ios_mo_hinh_url, ton_kho, nhap_them_ton_kho, ds_hinh_anh, ds_kich_thuoc, ds_mau_sac, ds_chat_lieu, ds_phan_loai } = req.body;
+    const { ten, mo_ta, gia_nhap, gia, danh_muc, loai_san_pham, hinh_anh_url, has_3d, mo_hinh_url, ios_mo_hinh_url, ton_kho, nhap_them_ton_kho, ds_hinh_anh, ds_kich_thuoc, ds_mau_sac, ds_chat_lieu, ds_phan_loai } = req.body;
 
     const products = await query('SELECT * FROM SanPham WHERE id = ?', [id]);
     if (products.length === 0) {
@@ -220,13 +223,14 @@ export const updateProduct = async (req, res) => {
     await execute('BEGIN EXCLUSIVE TRANSACTION');
     try {
       await execute(
-        'UPDATE SanPham SET ten = ?, mo_ta = ?, gia_nhap = ?, gia = ?, danh_muc = ?, hinh_anh_url = ?, has_3d = ?, mo_hinh_url = ?, ios_mo_hinh_url = ?, ton_kho = ?, ds_hinh_anh = ?, ds_kich_thuoc = ?, ds_mau_sac = ?, ds_chat_lieu = ?, ds_phan_loai = ? WHERE id = ?',
+        'UPDATE SanPham SET ten = ?, mo_ta = ?, gia_nhap = ?, gia = ?, danh_muc = ?, loai_san_pham = ?, hinh_anh_url = ?, has_3d = ?, mo_hinh_url = ?, ios_mo_hinh_url = ?, ton_kho = ?, ds_hinh_anh = ?, ds_kich_thuoc = ?, ds_mau_sac = ?, ds_chat_lieu = ?, ds_phan_loai = ? WHERE id = ?',
         [
           ten || products[0].ten,
           mo_ta !== undefined ? mo_ta : products[0].mo_ta,
           newImportPrice,
           newPrice,
           danh_muc || products[0].danh_muc,
+          loai_san_pham !== undefined ? loai_san_pham : products[0].loai_san_pham,
           hinh_anh_url !== undefined ? hinh_anh_url : products[0].hinh_anh_url,
           has_3d !== undefined ? (has_3d ? 1 : 0) : products[0].has_3d,
           mo_hinh_url !== undefined ? mo_hinh_url : products[0].mo_hinh_url,

@@ -12,6 +12,8 @@ import settingsRoutes from './routes/settingsRoutes.js';
 import promotionRoutes from './routes/promotionRoutes.js';
 import attributeRoutes from './routes/attributeRoutes.js';
 import productTypeRoutes from './routes/productTypeRoutes.js';
+import categoryRoutes from './routes/categoryRoutes.js';
+import addressRoutes from './routes/addressRoutes.js';
 import { execute, query } from './config/db.js';
 
 // Auto-migration (JS Thinking: Tự động chạy một lần lúc khởi động)
@@ -33,12 +35,25 @@ execute(`
   )
 `).then(() => console.log('Đã tự động tạo bảng LoaiSanPham')).catch(console.error);
 
+execute(`
+  CREATE TABLE IF NOT EXISTS DanhMucSanPham (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ten VARCHAR(100) UNIQUE NOT NULL,
+    mo_ta TEXT,
+    hinh_anh_url VARCHAR(255)
+  )
+`).then(() => console.log('Đã tự động tạo bảng DanhMucSanPham')).catch(console.error);
+
 execute("ALTER TABLE ThuocTinhSanPham ADD COLUMN loai_sp_ten VARCHAR(100)")
   .then(() => console.log('Đã tự động thêm cột loai_sp_ten vào bảng ThuocTinhSanPham'))
   .catch(err => { if (err.message && !err.message.includes('duplicate column name')) console.log(err.message); });
 
 execute("ALTER TABLE SanPham ADD COLUMN ds_kich_thuoc TEXT")
   .then(() => console.log('Đã tự động thêm cột ds_kich_thuoc vào bảng SanPham'))
+  .catch(err => { if (err.message && !err.message.includes('duplicate column name')) console.log(err.message); });
+
+execute("ALTER TABLE SanPham ADD COLUMN loai_san_pham VARCHAR(100)")
+  .then(() => console.log('Đã tự động thêm cột loai_san_pham vào bảng SanPham'))
   .catch(err => { if (err.message && !err.message.includes('duplicate column name')) console.log(err.message); });
 
 execute("ALTER TABLE SanPham ADD COLUMN ds_mau_sac TEXT")
@@ -83,6 +98,14 @@ execute("ALTER TABLE BaiViet ADD COLUMN ds_hinh_anh TEXT DEFAULT '[]'")
   .catch((err) => {
     if (err.message && !err.message.includes('duplicate column name')) {
       console.log('Lưu ý auto-migration ds_hinh_anh BaiViet:', err.message);
+    }
+  });
+
+execute("ALTER TABLE DonHang ADD COLUMN ma_khuyen_mai VARCHAR(50)")
+  .then(() => console.log('Đã tự động thêm cột ma_khuyen_mai vào bảng DonHang'))
+  .catch((err) => {
+    if (err.message && !err.message.includes('duplicate column name')) {
+      console.log('Lưu ý auto-migration ma_khuyen_mai DonHang:', err.message);
     }
   });
 
@@ -193,6 +216,10 @@ execute("DELETE FROM KhuyenMai WHERE id = 'KM_TEST'").catch(() => {});
 execute("DELETE FROM SanPham WHERE id = 'SP_TEST'").catch(() => {});
 
 // Cần thiết để lấy __dirname trong ES Module
+execute(`
+  ALTER TABLE DiaChi ADD COLUMN is_hidden BOOLEAN DEFAULT 0
+`).then(() => console.log('Đã tự động thêm cột is_hidden vào bảng DiaChi')).catch(() => {});
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -223,6 +250,8 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/promotions', promotionRoutes);
 app.use('/api/attributes', attributeRoutes);
 app.use('/api/product-types', productTypeRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/addresses', addressRoutes);
 
 app.get("/api/message", (req, res) => {
   res.json({ message: "Hello mấy ní! Đây là API từ backend đã cài nè" });

@@ -6,13 +6,13 @@ export const getAttributes = async (req, res) => {
     
     let attrs = [];
     if (loai && loai_sp_ten) {
-      attrs = await query('SELECT * FROM ThuocTinhSanPham WHERE loai = ? AND (loai_sp_ten = ? OR loai_sp_ten IS NULL OR loai_sp_ten = "")', [loai, loai_sp_ten]);
+      attrs = await query('SELECT * FROM ThuocTinhSanPham WHERE loai = ? AND loai_sp_ten = ?', [loai, loai_sp_ten]);
     } else if (loai) {
-      attrs = await query('SELECT * FROM ThuocTinhSanPham WHERE loai = ?', [loai]);
+      attrs = await query('SELECT * FROM ThuocTinhSanPham WHERE loai = ? AND (loai_sp_ten IS NULL OR loai_sp_ten = "")', [loai]);
     } else if (loai_sp_ten) {
-      attrs = await query('SELECT * FROM ThuocTinhSanPham WHERE loai_sp_ten = ? OR loai_sp_ten IS NULL OR loai_sp_ten = ""', [loai_sp_ten]);
+      attrs = await query('SELECT * FROM ThuocTinhSanPham WHERE loai_sp_ten = ?', [loai_sp_ten]);
     } else {
-      attrs = await query('SELECT * FROM ThuocTinhSanPham');
+      attrs = await query('SELECT * FROM ThuocTinhSanPham WHERE loai_sp_ten IS NULL OR loai_sp_ten = ""');
     }
     
     res.json(attrs);

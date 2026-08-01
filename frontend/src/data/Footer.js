@@ -23,7 +23,7 @@ export const FOOTER_DATA = [
       { label: "Hướng dẫn mua hàng", path: "/guide/shopping" },
       { label: "Hướng dẫn bảo quản đồ gỗ", path: "/guide/care" },
       { label: "Câu hỏi thường gặp", path: "/faq" },
-      { label: "Theo dõi đơn hàng", path: "/my-orders" },
+      { label: "Theo dõi đơn hàng", path: "/profile" },
     ],
   },
   {

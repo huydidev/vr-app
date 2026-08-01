@@ -3,6 +3,8 @@ import { API_URL } from '../../config';
 import AttributeSelector from './AttributeSelector'; // Note: Will need to adapt AttributeSelector
 
 export default function ProductTypeManage() {
+  const [activeTab, setActiveTab] = useState('categories'); // 'categories' | 'product-types'
+
   const [productTypes, setProductTypes] = useState([]);
   const [selectedType, setSelectedType] = useState(null);
   
@@ -73,60 +75,78 @@ export default function ProductTypeManage() {
         <h2 className="text-2xl font-bold text-slate-800">Cấu trúc Hàng hoá (Loại sản phẩm)</h2>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        {/* Left Column: Product Types */}
-        <div className="md:col-span-1 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col h-[calc(100vh-140px)]">
-          <div className="p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
-            <h3 className="font-bold text-slate-700">Dòng sản phẩm</h3>
-            <button onClick={() => setIsAdding(true)} className="text-blue-600 font-bold text-sm hover:bg-blue-50 px-2 py-1 rounded transition-colors">+ Thêm</button>
-          </div>
-          
-          <div className="flex-1 overflow-y-auto p-2">
-            {isAdding && (
-              <div className="p-2 mb-2 bg-blue-50 border border-blue-100 rounded-lg flex flex-col gap-2">
-                <input 
-                  type="text" 
-                  value={newTypeName} 
-                  onChange={e => setNewTypeName(e.target.value)} 
-                  placeholder="Ví dụ: Sofa" 
-                  className="w-full text-sm border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-500 outline-none"
-                  autoFocus
-                />
-                <div className="flex justify-end gap-2">
-                  <button onClick={() => setIsAdding(false)} className="text-xs text-slate-500 hover:text-slate-700">Huỷ</button>
-                  <button onClick={handleAddType} className="text-xs font-bold text-blue-600 hover:text-blue-800">Lưu</button>
-                </div>
-              </div>
-            )}
-            
-            <ul className="space-y-1">
-              <li 
-                onClick={() => setSelectedType(null)}
-                className={`px-3 py-2 rounded-lg cursor-pointer text-sm font-medium transition-colors ${!selectedType ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}
-              >
-                Tất cả (Dùng chung)
-              </li>
-              {productTypes.map(type => (
-                <li 
-                  key={type.id} 
-                  onClick={() => setSelectedType(type)}
-                  className={`px-3 py-2 rounded-lg cursor-pointer text-sm font-medium flex justify-between items-center group transition-colors ${selectedType?.id === type.id ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}
-                >
-                  <span>{type.ten}</span>
-                  <button 
-                    onClick={(e) => { e.stopPropagation(); handleDeleteType(type.id, type.ten); }} 
-                    className={`opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded text-xs font-bold ${selectedType?.id === type.id ? 'text-white hover:bg-blue-700' : 'text-red-500 hover:bg-red-50'}`}
-                  >
-                    Xoá
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+      <div className="flex border-b border-slate-200 mb-6">
+        <button
+          className={`px-6 py-3 font-medium text-sm transition-colors ${activeTab === 'categories' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}
+          onClick={() => setActiveTab('categories')}
+        >
+          Quản lý Danh mục (Không gian)
+        </button>
+        <button
+          className={`px-6 py-3 font-medium text-sm transition-colors ${activeTab === 'product-types' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}
+          onClick={() => setActiveTab('product-types')}
+        >
+          Dòng sản phẩm & Thuộc tính (Cấu trúc)
+        </button>
+      </div>
 
-        {/* Right Column: Attributes */}
-        <div className="md:col-span-3 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col h-[calc(100vh-140px)]">
+      {activeTab === 'categories' && <CategoryManager />}
+
+      {activeTab === 'product-types' && (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          {/* Left Column: Product Types */}
+          <div className="md:col-span-1 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col h-[calc(100vh-190px)]">
+            <div className="p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+              <h3 className="font-bold text-slate-700">Dòng sản phẩm</h3>
+              <button onClick={() => setIsAdding(true)} className="text-blue-600 font-bold text-sm hover:bg-blue-50 px-2 py-1 rounded transition-colors">+ Thêm</button>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto p-2">
+              {isAdding && (
+                <div className="p-2 mb-2 bg-blue-50 border border-blue-100 rounded-lg flex flex-col gap-2">
+                  <input 
+                    type="text" 
+                    value={newTypeName} 
+                    onChange={e => setNewTypeName(e.target.value)} 
+                    placeholder="Ví dụ: Sofa" 
+                    className="w-full text-sm border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-500 outline-none"
+                    autoFocus
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button onClick={() => setIsAdding(false)} className="text-xs text-slate-500 hover:text-slate-700">Huỷ</button>
+                    <button onClick={handleAddType} className="text-xs font-bold text-blue-600 hover:text-blue-800">Lưu</button>
+                  </div>
+                </div>
+              )}
+              
+              <ul className="space-y-1">
+                <li 
+                  onClick={() => setSelectedType(null)}
+                  className={`px-3 py-2 rounded-lg cursor-pointer text-sm font-medium transition-colors ${!selectedType ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}
+                >
+                  Tất cả (Dùng chung)
+                </li>
+                {productTypes.map(type => (
+                  <li 
+                    key={type.id} 
+                    onClick={() => setSelectedType(type)}
+                    className={`px-3 py-2 rounded-lg cursor-pointer text-sm font-medium flex justify-between items-center group transition-colors ${selectedType?.id === type.id ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}
+                  >
+                    <span>{type.ten}</span>
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); handleDeleteType(type.id, type.ten); }} 
+                      className={`opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded text-xs font-bold ${selectedType?.id === type.id ? 'text-white hover:bg-blue-700' : 'text-red-500 hover:bg-red-50'}`}
+                    >
+                      Xoá
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Right Column: Attributes */}
+          <div className="md:col-span-3 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col h-[calc(100vh-190px)]">
           <div className="p-4 border-b border-slate-100 bg-slate-50">
             <h3 className="font-bold text-slate-700 flex items-center gap-2">
               Quản lý Thuộc tính cho: 
@@ -148,6 +168,121 @@ export default function ProductTypeManage() {
               </div>
             </div>
           </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Category Manager Component
+function CategoryManager() {
+  const [categories, setCategories] = useState([]);
+  const [isAdding, setIsAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+
+  const fetchCategories = async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/categories`);
+      if (res.ok) setCategories(await res.json());
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const handleAdd = async () => {
+    if (!newName.trim()) return alert('Vui lòng nhập tên danh mục');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/api/categories`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ ten: newName.trim() })
+      });
+      if (res.ok) {
+        fetchCategories();
+        setIsAdding(false);
+        setNewName('');
+      } else {
+        const err = await res.json();
+        alert(err.message || 'Lỗi thêm danh mục');
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleDelete = async (id, ten) => {
+    if (!window.confirm(`Bạn có chắc muốn xoá danh mục "${ten}"?`)) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/api/categories/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) fetchCategories();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm max-w-3xl">
+      <div className="p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+        <div>
+          <h3 className="font-bold text-slate-700">Danh mục Sản phẩm</h3>
+          <p className="text-xs text-slate-500 mt-1">Quản lý các không gian hoặc mục đích sử dụng (VD: Phòng khách, Phòng ngủ...)</p>
+        </div>
+        <button onClick={() => setIsAdding(!isAdding)} className="bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors">
+          {isAdding ? 'Huỷ thêm' : '+ Thêm danh mục'}
+        </button>
+      </div>
+
+      <div className="p-6">
+        {isAdding && (
+          <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100 flex gap-4 items-end">
+            <div className="flex-1">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Tên danh mục mới</label>
+              <input 
+                type="text" 
+                value={newName} 
+                onChange={e => setNewName(e.target.value)} 
+                placeholder="Ví dụ: Ngoài trời" 
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                autoFocus
+              />
+            </div>
+            <button onClick={handleAdd} className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 h-[42px]">
+              Lưu danh mục
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          {categories.map(cat => (
+            <div key={cat.id} className="group border border-slate-200 rounded-xl p-4 flex justify-between items-center hover:border-blue-300 hover:shadow-md transition-all bg-white">
+              <span className="font-medium text-slate-800">{cat.ten}</span>
+              <button 
+                onClick={() => handleDelete(cat.id, cat.ten)}
+                className="opacity-0 group-hover:opacity-100 text-red-500 hover:bg-red-50 p-2 rounded-lg transition-all"
+                title="Xoá danh mục"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+              </button>
+            </div>
+          ))}
+          {categories.length === 0 && !isAdding && (
+            <div className="col-span-full py-8 text-center text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+              Chưa có danh mục nào. Hãy thêm danh mục đầu tiên!
+            </div>
+          )}
         </div>
       </div>
     </div>

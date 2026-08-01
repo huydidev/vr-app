@@ -1,5 +1,5 @@
 import express from 'express';
-import { createOrder, getMyOrders, getAllOrders, updateOrderStatus, getOrderStats, getOrderById, getMyAddresses, applyPromo } from '../controllers/orderController.js';
+import { createOrder, getMyOrders, getAllOrders, updateOrderStatus, getOrderStats, getOrderById, getMyAddresses, applyPromo, mockPayment } from '../controllers/orderController.js';
 import { authMiddleware } from '../controllers/authController.js';
 
 const router = express.Router();
@@ -18,6 +18,9 @@ router.post('/apply-promo', applyPromo);
 
 // Tạo đơn hàng mới
 router.post('/', createOrder);
+
+// Mock payment
+router.post('/mock-payment', mockPayment);
 
 // --- CÁC ROUTE CHO ADMIN ---
 // Thống kê admin (Phải đặt trước /:id)

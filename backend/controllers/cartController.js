@@ -60,7 +60,8 @@ export const getCart = async (req, res) => {
 
     // Lấy chi tiết các sản phẩm trong giỏ
     const items = await query(`
-      SELECT c.so_luong, s.id, s.ten, s.gia, s.hinh_anh_url, s.danh_muc 
+      SELECT c.so_luong, s.id, s.ten, s.gia, s.hinh_anh_url, s.danh_muc,
+             (SELECT MAX(gia_ban_cu) FROM LichSuGia WHERE san_pham_id = s.id AND gia_ban_cu > s.gia) as gia_goc
       FROM ChiTietGioHang c
       JOIN SanPham s ON c.san_pham_id = s.id
       WHERE c.gio_hang_id = ?

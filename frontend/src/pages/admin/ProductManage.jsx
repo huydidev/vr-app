@@ -8,6 +8,7 @@ import ProductForm from './ProductForm';
 
 export default function ProductManage() {
   const [products, setProducts] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const { token } = useAuth();
 
@@ -75,15 +76,31 @@ export default function ProductManage() {
 
   if (loading) return <div className="p-8 text-center">Đang tải dữ liệu...</div>;
 
+  const filteredProducts = products.filter(p => 
+    p.ten.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    p.id.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Quản lý Sản phẩm</h1>
+    <div className="w-full max-w-full -mt-2">
+      <div className="flex justify-between items-center mb-4 gap-4">
+        <div className="relative flex-1 max-w-md">
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input 
+            type="text" 
+            placeholder="Tìm kiếm theo mã SP hoặc tên..." 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a8a] focus:outline-none"
+          />
+        </div>
         <button 
           onClick={() => { setEditProductId(null); setIsProductFormOpen(true); }}
-          className="bg-[#1e3a8a] text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-blue-800 transition shadow-sm"
+          className="bg-[#1e3a8a] text-white px-5 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-blue-800 transition shadow-md whitespace-nowrap"
         >
-          ➕ Thêm Sản phẩm
+          + Thêm Sản phẩm
         </button>
       </div>
 
@@ -111,27 +128,28 @@ export default function ProductManage() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-auto h-[calc(100vh-220px)]">
+        <table className="w-full text-left text-sm min-w-max">
+          <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0 z-10 shadow-sm">
             <tr>
               <th className="px-4 py-3 font-medium">Mã SP</th>
               <th className="px-4 py-3 font-medium">Hình ảnh</th>
               <th className="px-4 py-3 font-medium">Tên sản phẩm</th>
               <th className="px-4 py-3 font-medium">Danh mục</th>
-              <th className="px-4 py-3 font-medium">Giá bán</th>
               <th className="px-4 py-3 font-medium">Tồn kho</th>
               <th className="px-4 py-3 font-medium">AR/3D</th>
               <th className="px-4 py-3 font-medium text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {products.length === 0 ? (
+            {filteredProducts.length === 0 ? (
               <tr>
-                <td colSpan="8" className="text-center py-8 text-slate-500">Chưa có sản phẩm nào.</td>
+                <td colSpan="7" className="text-center py-8 text-slate-500">
+                  {searchQuery ? 'Không tìm thấy sản phẩm phù hợp.' : 'Chưa có sản phẩm nào.'}
+                </td>
               </tr>
             ) : (
-              products.map((p) => (
+              filteredProducts.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50 transition-colors">
                   <td className="px-4 py-3 text-slate-600 font-mono text-xs">{p.id}</td>
                   <td className="px-4 py-3">
@@ -154,9 +172,6 @@ export default function ProductManage() {
                   <td className="px-4 py-3 text-slate-600">
                     <span className="px-2 py-1 bg-blue-50 text-[#1e3a8a] rounded text-xs font-medium border border-blue-100">{p.danh_muc}</span>
                   </td>
-                  <td className="px-4 py-3 text-slate-900 font-medium">
-                    {p.gia.toLocaleString('vi-VN')} đ
-                  </td>
                   <td className="px-4 py-3 text-slate-600 font-medium">
                     {p.ton_kho}
                   </td>
@@ -174,23 +189,21 @@ export default function ProductManage() {
                           setSelectedProductForPrice(p);
                           setIsPriceModalOpen(true);
                         }}
-                        className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded transition-colors tooltip relative group"
-                        title="Quản lý & Lịch sử Giá"
+                        className="px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded transition-colors"
                       >
-                        <span className="font-bold">💲</span>
+                        Giá
                       </button>
                       <button 
                         onClick={() => { setEditProductId(p.id); setIsProductFormOpen(true); }}
-                        className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors"
-                        title="Sửa sản phẩm"
+                        className="px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded transition-colors"
                       >
-                        ✏️
+                        Sửa
                       </button>
                       <button 
                         onClick={() => confirmDelete(p.id)}
-                        className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors"
+                        className="px-3 py-1.5 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded transition-colors"
                       >
-                        🗑️
+                        Xoá
                       </button>
                     </div>
                   </td>

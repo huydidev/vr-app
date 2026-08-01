@@ -134,7 +134,19 @@ export default function ProductDetail() {
   const displayPrice = activeVariant ? Number(activeVariant.gia) : (product?.gia || 0);
   const displayStock = activeVariant ? Number(activeVariant.ton_kho) : (product?.ton_kho || 0);
   const promoPercent = product?.phan_tram_giam_gia || 0;
-  const displayPromoPrice = promoPercent > 0 ? displayPrice * (1 - promoPercent / 100) : null;
+  
+  let displayPromoPrice = null;
+  if (promoPercent > 0) {
+    if (displayPrice === product?.gia && product?.gia_khuyen_mai) {
+      displayPromoPrice = product.gia_khuyen_mai;
+    } else {
+      let calcDiscount = displayPrice * (promoPercent / 100);
+      if (product?.giam_toi_da && calcDiscount > product.giam_toi_da) {
+        calcDiscount = product.giam_toi_da;
+      }
+      displayPromoPrice = displayPrice - calcDiscount;
+    }
+  }
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -358,19 +370,7 @@ export default function ProductDetail() {
               </span>
             )}
           </div>
-
-          {product.thong_tin_khuyen_mai && (
-            <div className="mb-8 p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-3">
-              <svg className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <div>
-                <h4 className="text-sm font-bold text-red-800 mb-1">Thông tin khuyến mãi</h4>
-                <p className="text-sm text-red-700 leading-relaxed">{product.thong_tin_khuyen_mai}</p>
-              </div>
-            </div>
-          )}
-
+          
           {/* Các tùy chọn (Kích thước & Màu sắc & Vật liệu động) */}
           <div className="flex flex-col gap-5 mb-8">
             {sizes.length > 0 && (
@@ -475,9 +475,6 @@ export default function ProductDetail() {
                 </>
               )}
             </button>
-            <button className="sm:w-16 h-[52px] bg-white border border-gray-300 text-slate-500 hover:text-red-500 hover:border-red-500 rounded flex items-center justify-center transition-colors">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
-            </button>
           </div>
         </div>
       </div>
@@ -500,7 +497,7 @@ export default function ProductDetail() {
           </div>
           <div className="flex overflow-x-auto gap-6 pb-6 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-hide snap-x">
             {relatedProducts.map(rp => (
-              <Link key={rp.id} to={`/product/${rp.id}`} className="snap-start flex-none w-64 group">
+              <Link key={rp.id} to={`/san-pham/${rp.id}`} className="snap-start flex-none w-64 group">
                 <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-gray-50 mb-4 border border-gray-100">
                   <img src={rp.hinh_anh_url || "https://images.unsplash.com/photo-1622979135225-d2ba269cf1ac?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80"} alt={rp.ten} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   {rp.phan_tram_giam_gia && (
