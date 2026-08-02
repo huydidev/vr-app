@@ -443,35 +443,81 @@ export const getOrderStats = async (req, res) => {
       params.push(startDate.toISOString());
     }
 
-    // Tổng doanh thu (Chỉ tính đơn hàng đã hoàn tất - trạng thái 3, nhưng tạm thời tính tổng hoặc tuỳ logic. Ở đây ta tính tổng tiền tất cả trừ đơn hủy (4))
-    const revenueRes = await query(`SELECT SUM(tong_tien) as totalRevenue FROM DonHang d WHERE d.trang_thai != 4 ${timeCondition}`, params);
-    const totalRevenue = revenueRes[0].totalRevenue || 0;
+    // Lấy toàn bộ đơn hàng hợp lệ để tính toán (không lấy đơn hủy)
+    const validOrders = await query(`
+      SELECT 
+        d.id as order_id, d.tong_tien, d.thoi_gian_tao,
+        c.san_pham_id, c.so_luong, c.gia_luc_mua, c.gia_nhap_luc_mua,
+        s.danh_muc
+      FROM DonHang d
+      LEFT JOIN ChiTietDonHang c ON d.id = c.don_hang_id
+      LEFT JOIN SanPham s ON c.san_pham_id = s.id
+      WHERE d.trang_thai != 4 ${timeCondition}
+    `, params);
 
-    // Tổng số đơn
+    let totalRevenue = 0;
+    let totalCost = 0;
+    const orderMap = {};
+    const categoryMap = {};
+
+    for (const row of validOrders) {
+      if (!orderMap[row.order_id]) {
+        const d = new Date(row.thoi_gian_tao);
+        const dateKey = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+        orderMap[row.order_id] = {
+          dateKey,
+          displayDate: d.toLocaleDateString('vi-VN'),
+          revenue: row.tong_tien,
+          cost: 0
+        };
+      }
+      if (row.san_pham_id) {
+        orderMap[row.order_id].cost += (row.gia_nhap_luc_mua || 0) * row.so_luong;
+        
+        // Group by category
+        if (row.danh_muc) {
+          if (!categoryMap[row.danh_muc]) categoryMap[row.danh_muc] = { category: row.danh_muc, revenue: 0, profit: 0 };
+          const itemRev = row.gia_luc_mua * row.so_luong;
+          const itemCost = (row.gia_nhap_luc_mua || 0) * row.so_luong;
+          categoryMap[row.danh_muc].revenue += itemRev;
+          categoryMap[row.danh_muc].profit += (itemRev - itemCost);
+        }
+      }
+    }
+
+    const timeMap = {};
+    for (const order of Object.values(orderMap)) {
+      totalRevenue += order.revenue;
+      totalCost += order.cost;
+      
+      if (!timeMap[order.dateKey]) {
+        timeMap[order.dateKey] = { dateKey: order.dateKey, date: order.displayDate, revenue: 0, profit: 0 };
+      }
+      timeMap[order.dateKey].revenue += order.revenue;
+      timeMap[order.dateKey].profit += (order.revenue - order.cost);
+    }
+    
+    const chartDataTime = Object.values(timeMap).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+    const chartDataCategory = Object.values(categoryMap).sort((a, b) => b.revenue - a.revenue);
+    const totalProfit = totalRevenue - totalCost;
+
+    // Tổng số đơn (tất cả các trạng thái)
     const ordersRes = await query(`SELECT COUNT(id) as totalOrders FROM DonHang d WHERE 1=1 ${timeCondition}`, params);
     const totalOrders = ordersRes[0].totalOrders || 0;
+
+    // Tổng khách hàng (dựa trên user_id của các đơn hàng trong khoảng thời gian, hoặc tổng user hệ thống? "Tổng khách hàng" ở Dashboard cũ đếm bảng NguoiDung, nhưng nên trả về count NguoiDung. Tuy nhiên API cũ không join, để frontend tự gọi \`/api/auth/customers\`)
 
     // Số đơn đang chờ xác nhận (trạng thái 1)
     const pendingRes = await query(`SELECT COUNT(id) as pendingOrders FROM DonHang d WHERE d.trang_thai = 1 ${timeCondition}`, params);
     const pendingOrders = pendingRes[0].pendingOrders || 0;
 
-    // 5 đơn hàng mới nhất
-    const recentOrders = await query(`
-      SELECT 
-        d.id, d.tong_tien, d.trang_thai, d.thoi_gian_tao,
-        dc.nguoi_nhan
-      FROM DonHang d
-      JOIN DiaChi dc ON d.dia_chi_id = dc.id
-      WHERE 1=1 ${timeCondition}
-      ORDER BY d.thoi_gian_tao DESC
-      LIMIT 5
-    `, params);
-
     res.json({
       totalRevenue,
+      totalProfit,
       totalOrders,
       pendingOrders,
-      recentOrders
+      chartDataTime,
+      chartDataCategory
     });
   } catch (error) {
     console.error('Lỗi lấy thống kê:', error);
