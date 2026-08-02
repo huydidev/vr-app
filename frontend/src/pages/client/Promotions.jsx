@@ -35,12 +35,31 @@ export default function Promotions() {
   }
 
   return (
-    <div className="container mx-auto px-4 pt-4 pb-8 max-w-3xl">
-      <div className="mb-8 border-b border-slate-100 pb-4">
-        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">
-          Chương Trình Khuyến Mãi
-        </h1>
+    <div className="w-full pb-12">
+      {/* Banner Section - Full Width */}
+      <div className="relative w-full h-[120px] md:h-[180px] overflow-hidden group bg-slate-900">
+        <img 
+          src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=2000" 
+          alt="Khuyến mãi đặc biệt" 
+          className="w-full h-full object-cover transform transition-transform duration-700 group-hover:scale-105 opacity-80"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent flex flex-col justify-center px-6 md:px-16 container mx-auto">
+          <span className="text-blue-400 font-bold tracking-widest uppercase text-xs md:text-sm mb-1 drop-shadow-md">Khuyến Mãi Đặc Biệt</span>
+          <h1 className="text-2xl md:text-4xl font-extrabold text-white mb-1 md:mb-2 leading-tight drop-shadow-lg">
+            Săn Sale Khủng <span className="hidden md:inline">-</span> <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-yellow-500">Nâng Tầm Không Gian</span>
+          </h1>
+          <p className="text-slate-200 max-w-md text-xs md:text-sm font-medium drop-shadow hidden md:block">
+            Hàng ngàn ưu đãi hấp dẫn đang chờ đón bạn. Khám phá ngay các mã giảm giá bên dưới để tiết kiệm tối đa cho không gian sống của bạn.
+          </p>
+        </div>
       </div>
+
+      <div className="container mx-auto px-4 mt-8 max-w-5xl">
+        <div className="mb-6 border-b border-slate-100 pb-2">
+          <h2 className="text-lg md:text-xl font-bold text-slate-800 tracking-tight">
+            Danh Sách Ưu Đãi
+          </h2>
+        </div>
 
       {promotions.length === 0 ? (
         <div className="text-center py-20 bg-slate-50 rounded-3xl border border-dashed border-slate-200">
@@ -120,6 +139,7 @@ export default function Promotions() {
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }

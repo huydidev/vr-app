@@ -101,6 +101,22 @@ execute("ALTER TABLE BaiViet ADD COLUMN ds_hinh_anh TEXT DEFAULT '[]'")
     }
   });
 
+execute("ALTER TABLE BaiViet ADD COLUMN tom_tat TEXT")
+  .then(() => console.log('Đã tự động thêm cột tom_tat vào bảng BaiViet'))
+  .catch((err) => {
+    if (err.message && !err.message.includes('duplicate column name')) {
+      console.log('Lưu ý auto-migration tom_tat BaiViet:', err.message);
+    }
+  });
+
+execute("ALTER TABLE BaiViet ADD COLUMN hien_thi_home INTEGER DEFAULT 0")
+  .then(() => console.log('Đã tự động thêm cột hien_thi_home vào bảng BaiViet'))
+  .catch((err) => {
+    if (err.message && !err.message.includes('duplicate column name')) {
+      console.log('Lưu ý auto-migration hien_thi_home BaiViet:', err.message);
+    }
+  });
+
 execute("ALTER TABLE DonHang ADD COLUMN ma_khuyen_mai VARCHAR(50)")
   .then(() => console.log('Đã tự động thêm cột ma_khuyen_mai vào bảng DonHang'))
   .catch((err) => {
@@ -313,8 +329,8 @@ app.use((err, req, res, next) => {
   });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(
-    `Server đang chạy ở đây nè nhưng đừng có DDOS nhó: http://localhost:${PORT}`,
+    `Server đang chạy ở đây nè nhưng đừng có DDOS nhó: http://0.0.0.0:${PORT}`,
   );
 });

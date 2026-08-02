@@ -52,7 +52,7 @@ export default function AdminLayout() {
         <Sidebar
           variant="sidebar"
           collapsible="icon"
-          className="!bg-white !border-r !border-slate-100 shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-20"
+          className="!bg-white border-none shadow-none z-20"
         >
           <div className="p-6 font-extrabold text-2xl text-slate-900 !bg-white tracking-tight flex items-center gap-2">
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white text-lg shadow-md shadow-blue-600/20">
@@ -132,7 +132,7 @@ export default function AdminLayout() {
 
         {/* Main Content */}
         <div className="flex flex-col flex-1 h-full overflow-hidden">
-          <header className="h-20 bg-white/80 backdrop-blur-xl border-b border-slate-100 flex items-center justify-between px-8 flex-shrink-0 z-10 sticky top-0">
+          <header className="h-20 bg-white flex items-center justify-between px-8 flex-shrink-0 z-10 sticky top-0">
             <div className="flex items-center gap-4">
               <SidebarTrigger className="sm:hidden p-2 bg-slate-50 border rounded-xl hover:bg-slate-100 transition-colors">
                 <svg className="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>

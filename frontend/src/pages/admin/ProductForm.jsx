@@ -336,6 +336,7 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
 
       const payload = {
         ...formData,
+        mo_ta: formData.mo_ta ? formData.mo_ta.replace(new RegExp(API_URL, 'g'), '') : '',
         gia: parseInt(baseGia, 10),
         gia_nhap: parseInt(baseGiaNhap, 10),
         ton_kho: parseInt(baseTonKho, 10)

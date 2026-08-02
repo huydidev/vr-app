@@ -38,15 +38,15 @@ export const createPost = async (req, res) => {
     if (req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Chỉ Admin mới có quyền thực hiện' });
     }
-    const { tieu_de, noi_dung, danh_muc, hinh_anh_url } = req.body;
+    const { tieu_de, noi_dung, danh_muc, hinh_anh_url, tom_tat } = req.body;
     const thoi_gian_tao = new Date().toISOString();
     
     // Tạo ID tự động kiểu BV + timestamp ngắn
     const id = 'BV' + Date.now().toString().slice(-6);
 
     await query(
-      'INSERT INTO BaiViet (id, tieu_de, noi_dung, danh_muc, hinh_anh_url, thoi_gian_tao) VALUES (?, ?, ?, ?, ?, ?)',
-      [id, tieu_de, noi_dung, danh_muc, hinh_anh_url, thoi_gian_tao]
+      'INSERT INTO BaiViet (id, tieu_de, noi_dung, danh_muc, hinh_anh_url, tom_tat, thoi_gian_tao) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [id, tieu_de, noi_dung, danh_muc, hinh_anh_url, tom_tat, thoi_gian_tao]
     );
 
     res.status(201).json({ message: 'Tạo bài viết thành công', id });
@@ -63,7 +63,7 @@ export const updatePost = async (req, res) => {
       return res.status(403).json({ message: 'Chỉ Admin mới có quyền thực hiện' });
     }
     const { id } = req.params;
-    const { tieu_de, noi_dung, danh_muc, hinh_anh_url } = req.body;
+    const { tieu_de, noi_dung, danh_muc, hinh_anh_url, tom_tat } = req.body;
 
     const posts = await query('SELECT * FROM BaiViet WHERE id = ?', [id]);
     if (posts.length === 0) {
@@ -71,8 +71,8 @@ export const updatePost = async (req, res) => {
     }
 
     await query(
-      'UPDATE BaiViet SET tieu_de = ?, noi_dung = ?, danh_muc = ?, hinh_anh_url = ? WHERE id = ?',
-      [tieu_de, noi_dung, danh_muc, hinh_anh_url, id]
+      'UPDATE BaiViet SET tieu_de = ?, noi_dung = ?, danh_muc = ?, hinh_anh_url = ?, tom_tat = ? WHERE id = ?',
+      [tieu_de, noi_dung, danh_muc, hinh_anh_url, tom_tat, id]
     );
 
     res.json({ message: 'Cập nhật bài viết thành công' });
@@ -94,6 +94,27 @@ export const deletePost = async (req, res) => {
     res.json({ message: 'Đã xóa bài viết' });
   } catch (error) {
     console.error('Lỗi xóa bài viết:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
+// PATCH /api/posts/:id/toggle-home (Admin only)
+export const toggleHomeDisplay = async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Chỉ Admin mới có quyền thực hiện' });
+    }
+    const { id } = req.params;
+    const { hien_thi_home } = req.body;
+
+    await query(
+      'UPDATE BaiViet SET hien_thi_home = ? WHERE id = ?',
+      [hien_thi_home, id]
+    );
+
+    res.json({ message: 'Cập nhật hiển thị thành công' });
+  } catch (error) {
+    console.error('Lỗi cập nhật hiển thị bài viết:', error);
     res.status(500).json({ message: 'Lỗi server' });
   }
 };

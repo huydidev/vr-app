@@ -1,5 +1,5 @@
 import express from 'express';
-import { getAllPosts, getPostById, createPost, updatePost, deletePost } from '../controllers/postController.js';
+import { getAllPosts, getPostById, createPost, updatePost, deletePost, toggleHomeDisplay } from '../controllers/postController.js';
 import { authMiddleware } from '../controllers/authController.js';
 
 const router = express.Router();
@@ -18,5 +18,8 @@ router.put('/:id', authMiddleware, updatePost);
 
 // Xóa bài viết (Admin Only)
 router.delete('/:id', authMiddleware, deletePost);
+
+// Đóng mở hiển thị trang chủ (Admin Only)
+router.patch('/:id/toggle-home', authMiddleware, toggleHomeDisplay);
 
 export default router;

@@ -109,15 +109,15 @@ export default function Header() {
         </div>
       )}
 
-      <header className="bg-white border-b border-gray-100 py-4 sticky top-0 z-50 shadow-sm">
+      <header className="bg-[#1e3a8a] py-4 sticky top-0 z-50 shadow-md transition-colors duration-300">
         <div className="w-full max-w-7xl mx-auto px-4 md:px-6 lg:px-8 flex items-center justify-between gap-4">
           
           {/* Logo */}
           <Link
             to="/"
-            className="font-bold text-2xl text-slate-900 tracking-tight flex items-center gap-2 flex-none"
+            className="font-bold text-2xl text-white tracking-tight flex items-center gap-2 flex-none"
           >
-            <div className="w-8 h-8 bg-[#1e3a8a] rounded flex items-center justify-center text-white font-black text-lg">
+            <div className="w-8 h-8 bg-white rounded flex items-center justify-center text-[#1e3a8a] font-black text-lg">
               V
             </div>
             VR-Store
@@ -128,7 +128,7 @@ export default function Header() {
             
             {/* Danh mục (Multi-level Dropdown) */}
             <div className="relative group/main py-2">
-              <Link to="/san-pham" className="text-[15px] font-medium text-slate-700 hover:text-blue-700 transition-colors flex items-center gap-1">
+              <Link to="/san-pham" className="text-[15px] font-medium text-white hover:text-white/80 transition-colors flex items-center gap-1">
                 Danh mục
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
               </Link>
@@ -170,22 +170,22 @@ export default function Header() {
               </div>
             </div>
 
-            <Link to="/san-pham" className="text-[15px] font-medium text-slate-700 hover:text-blue-700 transition-colors py-2">Sản phẩm</Link>
-            <Link to="/khuyen-mai" className="text-[15px] font-bold text-red-600 hover:text-red-700 transition-colors py-1.5 px-3 bg-red-50 hover:bg-red-100 rounded">Khuyến mãi</Link>
-            <Link to="/blog" className="text-[15px] font-medium text-slate-700 hover:text-blue-700 transition-colors py-2">Tin tức</Link>
+            <Link to="/san-pham" className="text-[15px] font-medium text-white hover:text-white/80 transition-colors py-2">Sản phẩm</Link>
+            <Link to="/khuyen-mai" className="text-[15px] font-bold text-[#1e3a8a] hover:text-[#1e3a8a]/80 transition-colors py-1.5 px-3 bg-white hover:bg-gray-100 rounded">Khuyến mãi</Link>
+            <Link to="/blog" className="text-[15px] font-medium text-white hover:text-white/80 transition-colors py-2">Tin tức</Link>
           </div>
 
           {/* Search Bar */}
           <div className="hidden lg:flex flex-1 max-w-sm ml-auto">
             <form onSubmit={handleSearch} className="w-full relative group">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                <svg className="h-5 w-5 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
               </div>
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="block w-full pl-10 pr-4 py-2 border border-gray-200 rounded bg-gray-50 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors text-slate-900 placeholder:text-gray-400"
+                className="block w-full pl-10 pr-4 py-2 border border-white/20 rounded bg-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-white focus:border-white transition-colors text-white placeholder:text-white/70"
                 placeholder="Tìm kiếm sản phẩm..."
               />
             </form>
@@ -196,7 +196,7 @@ export default function Header() {
             <div className="relative group hidden md:block">
               {user ? (
                 <>
-                  <Link to="/profile" className="flex items-center gap-2 text-slate-700 hover:text-[#1e3a8a] transition-colors py-2">
+                  <Link to="/profile" className="flex items-center gap-2 text-white hover:text-white/80 transition-colors py-2">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
                     <span className="text-sm font-medium max-w-[120px] truncate">{user.ho_ten || user.username}</span>
                   </Link>
@@ -214,14 +214,14 @@ export default function Header() {
                   </div>
                 </>
               ) : (
-                <Link to="/login" className="flex items-center gap-2 text-slate-700 hover:text-[#1e3a8a] transition-colors py-2">
+                <Link to="/login" className="flex items-center gap-2 text-white hover:text-white/80 transition-colors py-2">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
                   <span className="text-sm font-medium">Tài khoản</span>
                 </Link>
               )}
             </div>
             
-            <Link to="/cart" className="relative flex items-center justify-center w-10 h-10 bg-[#1e3a8a] hover:bg-blue-800 text-white rounded-full transition-colors shadow-sm">
+            <Link to="/cart" className="relative flex items-center justify-center w-10 h-10 bg-white hover:bg-gray-100 text-[#1e3a8a] rounded-full transition-colors shadow-sm">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
               {cartCount > 0 && (
                 <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[20px] h-5 px-1 text-[11px] font-bold text-white bg-red-500 rounded-full shadow-sm border border-white">
@@ -232,7 +232,7 @@ export default function Header() {
 
             {/* Mobile menu trigger */}
             <button
-              className="block lg:hidden p-2 -mr-2 text-slate-700"
+              className="block lg:hidden p-2 -mr-2 text-white"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? (

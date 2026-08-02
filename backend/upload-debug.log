@@ -87,3 +87,21 @@
 [2026-08-02T04:49:30.909Z] POST /api/upload - Bắt đầu xử lý multer
 [2026-08-02T04:49:30.917Z] Multer OK, body: {}, file: Screenshot 2026-08-01 234552.png
 [2026-08-02T04:49:30.917Z] Upload thành công: /uploads/Screenshot-2026-08-01-234552-1785646170914-618337237.png
+[2026-08-02T10:19:01.775Z] POST /api/upload - Bắt đầu xử lý multer
+[2026-08-02T10:19:01.784Z] Multer OK, body: {}, file: Screenshot 2026-05-13 003506.png
+[2026-08-02T10:19:01.784Z] Upload thành công: /uploads/Screenshot-2026-05-13-003506-1785665941780-67487571.png
+[2026-08-02T10:19:31.876Z] POST /api/upload - Bắt đầu xử lý multer
+[2026-08-02T10:19:31.878Z] Multer OK, body: {}, file: Screenshot 2026-05-13 115354.png
+[2026-08-02T10:19:31.879Z] Upload thành công: /uploads/Screenshot-2026-05-13-115354-1785665971877-408754971.png
+[2026-08-02T10:24:01.316Z] POST /api/upload - Bắt đầu xử lý multer
+[2026-08-02T10:24:01.325Z] Multer OK, body: {}, file: Screenshot 2026-05-20 152017.png
+[2026-08-02T10:24:01.325Z] Upload thành công: /uploads/Screenshot-2026-05-20-152017-1785666241317-236726674.png
+[2026-08-02T10:42:15.351Z] POST /api/upload - Bắt đầu xử lý multer
+[2026-08-02T10:42:15.359Z] Multer OK, body: {}, file: Screenshot 2026-05-13 003506.png
+[2026-08-02T10:42:15.359Z] Upload thành công: /uploads/Screenshot-2026-05-13-003506-1785667335356-326239462.png
+[2026-08-02T10:42:18.097Z] POST /api/upload - Bắt đầu xử lý multer
+[2026-08-02T10:42:18.099Z] Multer OK, body: {}, file: Screenshot 2026-05-20 093803.png
+[2026-08-02T10:42:18.099Z] Upload thành công: /uploads/Screenshot-2026-05-20-093803-1785667338099-73377919.png
+[2026-08-02T10:42:21.642Z] POST /api/upload - Bắt đầu xử lý multer
+[2026-08-02T10:42:21.645Z] Multer OK, body: {}, file: Screenshot 2026-05-20 102500.png
+[2026-08-02T10:42:21.645Z] Upload thành công: /uploads/Screenshot-2026-05-20-102500-1785667341643-769859137.png
