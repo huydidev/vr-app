@@ -1,77 +1,209 @@
 import { API_URL } from '../../config';
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function PaymentManage() {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [orderDetail, setOrderDetail] = useState(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+
+  const { token } = useAuth();
+
+  const fetchPayments = async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/orders`, {
+        headers: {
+          "Authorization": `Bearer ${token}`
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setPayments(data);
+      }
+    } catch (error) {
+      console.error("Lỗi khi tải thanh toán:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchPayments = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        const res = await fetch(`${API_URL}/api/orders`, {
-          headers: {
-            "Authorization": `Bearer ${token}`
-          }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setPayments(data);
-        }
-      } catch (error) {
-        console.error("Lỗi khi tải thanh toán:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchPayments();
   }, []);
 
-  if (loading) return <div className="p-8 text-slate-500">Đang tải dữ liệu...</div>;
+  const openOrderDetail = async (orderId) => {
+    setSelectedOrder(orderId);
+    setLoadingDetail(true);
+    try {
+      const res = await fetch(`${API_URL}/api/orders/${orderId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setOrderDetail(data);
+      } else {
+        alert('Không thể tải chi tiết giao dịch');
+        setSelectedOrder(null);
+      }
+    } catch (error) {
+      console.error('Lỗi lấy chi tiết:', error);
+      setSelectedOrder(null);
+    } finally {
+      setLoadingDetail(false);
+    }
+  };
+
+  const getPaymentMethod = (code) => {
+    switch (Number(code)) {
+      case 1: return 'COD (Thanh toán khi nhận hàng)';
+      case 2: return 'VNPay / Momo';
+      case 3: return 'Chuyển khoản ngân hàng';
+      default: return code || 'Không xác định';
+    }
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 1: return 'bg-amber-100 text-amber-800 border-amber-200';
+      case 2: return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 3: return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      case 4: return 'bg-red-100 text-red-800 border-red-200';
+      default: return 'bg-slate-100 text-slate-800 border-slate-200';
+    }
+  };
+
+  const getStatusText = (status) => {
+    switch (status) {
+      case 1: return 'Chờ xác nhận';
+      case 2: return 'Đang giao hàng';
+      case 3: return 'Hoàn tất';
+      case 4: return 'Đã hủy';
+      default: return 'Không xác định';
+    }
+  };
+
+  if (loading) return <div className="p-8 text-center text-slate-600">Đang tải danh sách thanh toán...</div>;
+
+  const filteredByStatus = statusFilter === 'all' 
+    ? payments 
+    : payments.filter(o => o.trang_thai_thanh_toan === parseInt(statusFilter, 10));
+  
+  const filteredPayments = filteredByStatus.filter(o => {
+    if (!searchTerm) return true;
+    const term = searchTerm.toLowerCase();
+    const shortId = o.id.split('-')[0].toLowerCase();
+    return shortId.includes(term) ||
+           (o.nguoi_nhan && o.nguoi_nhan.toLowerCase().includes(term)) ||
+           (o.so_dien_thoai && o.so_dien_thoai.includes(term));
+  });
+
+  const counts = {
+    all: payments.length,
+    1: payments.filter(o => o.trang_thai_thanh_toan === 1).length,
+    0: payments.filter(o => o.trang_thai_thanh_toan === 0 || !o.trang_thai_thanh_toan).length
+  };
+
+  const tabs = [
+    { value: 'all', label: 'Tất cả' },
+    { value: '1', label: 'Đã thanh toán' },
+    { value: '0', label: 'Chưa thanh toán' }
+  ];
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Quản lý Thanh toán</h1>
-          <p className="text-slate-500 mt-1 font-medium">Lịch sử giao dịch và phương thức thanh toán</p>
+    <div className="max-w-6xl mx-auto relative -mt-2 md:-mt-4">
+
+      <div className="flex flex-col md:flex-row gap-4 mb-4 md:items-center justify-between">
+        <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0 no-scrollbar w-full md:w-auto">
+          {tabs.map(tab => (
+            <button
+              key={tab.value}
+              onClick={() => setStatusFilter(tab.value)}
+              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${
+                statusFilter === tab.value 
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-sm' 
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+              }`}
+            >
+              {tab.label}
+              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                statusFilter === tab.value 
+                  ? 'bg-white/20 text-white' 
+                  : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'
+              }`}>
+                {counts[tab.value]}
+              </span>
+            </button>
+          ))}
+        </div>
+        
+        <div className="relative w-full md:w-72 shrink-0">
+          <input 
+            type="text" 
+            placeholder="Tìm mã đơn, tên khách, SĐT..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
+          />
+          <svg className="w-5 h-5 text-slate-400 absolute left-3 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-170px)]">
           <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <thead className="bg-slate-50 text-slate-600 sticky top-0 z-10 shadow-sm">
               <tr>
-                <th className="px-6 py-4 font-semibold">Mã Đơn hàng</th>
-                <th className="px-6 py-4 font-semibold">Khách hàng</th>
-                <th className="px-6 py-4 font-semibold">Phương thức</th>
-                <th className="px-6 py-4 font-semibold">Tổng tiền</th>
-                <th className="px-6 py-4 font-semibold">Thời gian</th>
+                <th className="px-4 py-3 font-medium">Mã giao dịch</th>
+                <th className="px-4 py-3 font-medium">Khách hàng</th>
+                <th className="px-4 py-3 font-medium">Thời gian</th>
+                <th className="px-4 py-3 font-medium">Phương thức</th>
+                <th className="px-4 py-3 font-medium">Tổng tiền</th>
+                <th className="px-4 py-3 font-medium text-right">Chi tiết</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {payments.length === 0 ? (
+              {filteredPayments.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-8 text-center text-slate-500 font-medium">
-                    Chưa có giao dịch nào
-                  </td>
+                  <td colSpan="6" className="text-center py-8 text-slate-500">Chưa có giao dịch nào phù hợp.</td>
                 </tr>
               ) : (
-                payments.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-6 py-4 font-mono text-slate-500">{p.id}</td>
-                    <td className="px-6 py-4 font-medium text-slate-900">{p.ho_ten}</td>
-                    <td className="px-6 py-4">
-                      <span className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full text-xs font-semibold border border-emerald-100">
-                        {p.phuong_thuc_thanh_toan}
+                filteredPayments.map((p) => (
+                  <tr key={p.id} className="hover:bg-slate-50 transition-colors cursor-pointer" onClick={() => openOrderDetail(p.id)}>
+                    <td className="px-4 py-3 text-slate-600 font-mono text-xs font-bold">
+                      {p.id.split('-')[0].toUpperCase()}
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-slate-900">{p.nguoi_nhan || p.ho_ten}</p>
+                      <p className="text-xs text-slate-500">{p.so_dien_thoai}</p>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600 text-xs">
+                      {new Date(p.thoi_gian_tao).toLocaleString('vi-VN')}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="px-2 py-1 bg-emerald-50 text-emerald-700 rounded-md text-xs font-bold border border-emerald-100 inline-block">
+                        {getPaymentMethod(p.phuong_thuc_thanh_toan)}
                       </span>
                     </td>
-                    <td className="px-6 py-4 font-bold text-slate-900">
-                      {p.tong_tien.toLocaleString('vi-VN')} đ
+                    <td className="px-4 py-3 font-bold text-blue-700">
+                      {p.tong_tien.toLocaleString('vi-VN')} ₫
                     </td>
-                    <td className="px-6 py-4 text-slate-500">
-                      {new Date(p.thoi_gian_tao).toLocaleString('vi-VN')}
+                    <td className="px-4 py-3 text-right">
+                      <button 
+                        onClick={(e) => { e.stopPropagation(); openOrderDetail(p.id); }}
+                        className="text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded transition"
+                      >
+                        Xem
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -80,6 +212,114 @@ export default function PaymentManage() {
           </table>
         </div>
       </div>
+
+      {/* Modal Chi tiết đơn hàng / thanh toán */}
+      {selectedOrder && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-[90vw] h-[90vh] overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
+              <h2 className="text-lg font-bold text-slate-800">
+                Chi tiết Giao dịch <span className="font-mono text-blue-600">#{selectedOrder.split('-')[0].toUpperCase()}</span>
+              </h2>
+              <button 
+                onClick={() => { setSelectedOrder(null); setOrderDetail(null); }}
+                className="text-slate-400 hover:text-slate-600 bg-white p-1 rounded-full shadow-sm"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+            
+            <div className="flex-1 flex flex-col md:flex-row p-6 gap-6 overflow-hidden">
+              {loadingDetail ? (
+                <div className="w-full flex items-center justify-center text-slate-500 py-8">Đang tải chi tiết...</div>
+              ) : orderDetail ? (
+                <>
+                  {/* Left Column: Products (70%) */}
+                  <div className="w-full md:w-[70%] flex flex-col">
+                    <h3 className="font-bold text-slate-800 mb-3 border-b border-slate-100 pb-2 shrink-0">Sản phẩm đã mua</h3>
+                    <div className="flex-1 overflow-y-auto space-y-3 pr-2">
+                      {orderDetail.items?.map((item, idx) => (
+                        <div key={idx} className="flex gap-4 items-center bg-slate-50 p-3 rounded-lg border border-slate-100">
+                          <img 
+                            src={item.hinh_anh_url || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="%23e2e8f0"/></svg>'} 
+                            alt={item.ten}
+                            className="w-16 h-16 object-cover rounded bg-white border border-slate-100"
+                            onError={(e) => { e.target.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="%23e2e8f0"/></svg>'; }}
+                          />
+                          <div className="flex-1">
+                            <p className="font-medium text-slate-900 line-clamp-1">{item.ten}</p>
+                            {item.phan_loai && (
+                              <p className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded inline-block w-fit mb-1">{item.phan_loai}</p>
+                            )}
+                            <p className="text-sm text-slate-500">SL: {item.so_luong} x <span className="font-medium text-blue-700">{item.gia_luc_mua.toLocaleString('vi-VN')} ₫</span></p>
+                          </div>
+                          <div className="font-bold text-slate-900">
+                            {(item.so_luong * item.gia_luc_mua).toLocaleString('vi-VN')} ₫
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Right Column: Info & Totals (30%) */}
+                  <div className="w-full md:w-[30%] flex flex-col">
+                    <div className="bg-slate-50 border border-slate-100 rounded-xl p-5 shadow-sm flex-1 flex flex-col justify-between">
+                      <div className="space-y-4">
+                        <h4 className="font-bold text-slate-800 mb-2 border-b border-slate-100 pb-1.5 text-sm">Thông tin thanh toán</h4>
+                        <div className="space-y-1">
+                          <p className="text-xs font-medium text-slate-500">Khách hàng</p>
+                          <p className="font-semibold text-slate-900 text-sm">{orderDetail.nguoi_nhan}</p>
+                          <p className="text-slate-600 text-xs">{orderDetail.so_dien_thoai}</p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-xs font-medium text-slate-500">Thời gian tạo đơn</p>
+                          <p className="font-semibold text-slate-900 text-sm">{new Date(orderDetail.thoi_gian_tao || orderDetail.ngay_dat).toLocaleString('vi-VN')}</p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-xs font-medium text-slate-500">Phương thức thanh toán</p>
+                          <span className="inline-block px-2 py-1 bg-emerald-100 text-emerald-800 rounded text-xs font-bold border border-emerald-200 mt-1">
+                            {getPaymentMethod(orderDetail.phuong_thuc_thanh_toan)}
+                          </span>
+                        </div>
+                        <div className="space-y-1 mt-2">
+                          <p className="text-xs font-medium text-slate-500">Trạng thái đơn hàng</p>
+                          <span className={`inline-block px-2 py-1 rounded text-xs font-bold ${getStatusColor(orderDetail.trang_thai)}`}>
+                            {getStatusText(orderDetail.trang_thai)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 pt-4 border-t border-slate-100 space-y-2 text-sm">
+                        <div className="flex justify-between text-slate-600">
+                          <span>Phí ship:</span>
+                          <span>{orderDetail.phi_van_chuyen ? orderDetail.phi_van_chuyen.toLocaleString('vi-VN') + ' ₫' : 'Miễn phí'}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-600">
+                          <span>Giảm giá:</span>
+                          <span className="text-red-500">-{orderDetail.giam_gia ? orderDetail.giam_gia.toLocaleString('vi-VN') : '0'} ₫</span>
+                        </div>
+                        <div className="flex justify-between text-slate-600">
+                          <span>Thanh toán:</span>
+                          <span className={orderDetail.trang_thai_thanh_toan === 1 ? 'font-bold text-emerald-600' : 'font-bold text-amber-600'}>
+                            {orderDetail.trang_thai_thanh_toan === 1 ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center pt-3 border-t border-slate-200 mt-2">
+                          <span className="font-bold text-slate-700">Tổng cộng:</span>
+                          <span className="text-lg font-bold text-blue-600">{orderDetail.tong_tien.toLocaleString('vi-VN')} ₫</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="w-full text-center text-red-500">Lỗi tải dữ liệu.</div>
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }
