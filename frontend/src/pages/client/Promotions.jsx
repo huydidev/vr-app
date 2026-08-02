@@ -35,14 +35,11 @@ export default function Promotions() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-3xl">
-      <div className="text-center mb-12">
-        <h1 className="text-3xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-4">
+    <div className="container mx-auto px-4 pt-4 pb-8 max-w-3xl">
+      <div className="mb-8 border-b border-slate-100 pb-4">
+        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">
           Chương Trình Khuyến Mãi
         </h1>
-        <p className="text-lg text-slate-600 max-w-2xl mx-auto">
-          Cập nhật các chương trình giảm giá và ưu đãi mới nhất từ VR-Store. Mua sắm thông minh, tiết kiệm hết mình!
-        </p>
       </div>
 
       {promotions.length === 0 ? (

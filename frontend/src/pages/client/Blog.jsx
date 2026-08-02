@@ -24,12 +24,9 @@ export default function Blog() {
   }, []);
 
   return (
-    <div className="max-w-6xl mx-auto p-4 md:p-8 space-y-8">
-      <div className="text-center space-y-4 mb-12">
-        <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight">Tin tức & Khám phá</h1>
-        <p className="text-slate-500 text-lg max-w-2xl mx-auto">
-          Cập nhật những xu hướng mới nhất về nội thất, công nghệ AR và các chương trình ưu đãi độc quyền.
-        </p>
+    <div className="container mx-auto px-4 pt-4 pb-8 max-w-3xl space-y-8">
+      <div className="mb-8 border-b border-slate-100 pb-4">
+        <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">Tin tức & Khám phá</h1>
       </div>
 
       {loading ? (
@@ -37,10 +34,10 @@ export default function Blog() {
       ) : posts.length === 0 ? (
         <div className="text-center text-slate-500 py-12">Chưa có bài viết nào.</div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
           {posts.map((post) => (
-            <Link key={post.id} to={`/blog/${post.id}`} className="group block bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-xl hover:border-amber-200 transition-all duration-300">
-              <div className="aspect-[4/3] bg-slate-100 overflow-hidden relative">
+            <Link key={post.id} to={`/blog/${post.id}`} className="group flex flex-col bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 hover:border-blue-200 transition-all duration-300">
+              <div className="aspect-[16/10] bg-slate-100 overflow-hidden relative">
                 {(() => {
                   let thumbUrl = post.hinh_anh_url;
                   if (!thumbUrl && post.noi_dung) {
@@ -61,20 +58,29 @@ export default function Blog() {
                     </div>
                   );
                 })()}
-                <div className="absolute top-4 left-4">
-                  <span className="px-3 py-1 bg-white/90 backdrop-blur text-blue-700 text-xs font-bold rounded-full shadow-sm">
+                <div className="absolute top-4 left-4 z-10">
+                  <span className="px-3 py-1 bg-white/95 backdrop-blur-sm text-blue-700 text-xs font-bold rounded-full shadow-sm uppercase tracking-wider">
                     {post.danh_muc || 'Tin tức'}
                   </span>
                 </div>
+                {/* Gradient overlay on hover */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
               </div>
-              <div className="p-6">
-                <p className="text-xs font-medium text-slate-400 mb-2">
-                  {new Date(post.thoi_gian_tao).toLocaleDateString('vi-VN')}
-                </p>
-                <h3 className="text-xl font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-2 mb-3">
+              <div className="p-6 flex flex-col flex-1">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                    <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                    {new Date(post.thoi_gian_tao).toLocaleDateString('vi-VN')}
+                  </div>
+                  <div className="flex items-center text-sm font-bold text-blue-600 group-hover:text-blue-800 transition-colors">
+                    Xem chi tiết
+                    <svg className="w-4 h-4 ml-1 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                  </div>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 group-hover:text-blue-700 transition-colors line-clamp-2 mb-3 leading-tight">
                   {post.tieu_de}
                 </h3>
-                <p className="text-slate-500 line-clamp-3 text-sm">
+                <p className="text-slate-600 line-clamp-3 text-sm leading-relaxed mb-1 flex-1">
                   {post.noi_dung ? post.noi_dung.replace(/<[^>]+>/g, '') : 'Đang cập nhật nội dung...'}
                 </p>
               </div>

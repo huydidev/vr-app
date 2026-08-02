@@ -236,6 +236,29 @@ export const getAllOrders = async (req, res) => {
   }
 };
 
+// GET /api/orders/user/:userId (Admin Only)
+export const getOrdersByUser = async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Chỉ Admin mới có quyền thực hiện' });
+    }
+    const { userId } = req.params;
+    const orders = await query(`
+      SELECT 
+        d.id, d.tong_tien, d.phuong_thuc_thanh_toan, d.trang_thai, d.thoi_gian_tao,
+        dc.nguoi_nhan, dc.so_dien_thoai
+      FROM DonHang d
+      JOIN DiaChi dc ON d.dia_chi_id = dc.id
+      WHERE d.nguoi_dung_id = ?
+      ORDER BY d.thoi_gian_tao DESC
+    `, [userId]);
+    res.json(orders);
+  } catch (error) {
+    console.error('Lỗi lấy đơn hàng theo user:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
 // PUT /api/orders/:id/status (Admin Only)
 export const updateOrderStatus = async (req, res) => {
   try {
@@ -386,16 +409,49 @@ export const getOrderStats = async (req, res) => {
       return res.status(403).json({ message: 'Chỉ Admin mới có quyền thực hiện' });
     }
 
+    const { filter } = req.query; // 'day', 'week', 'month', 'quarter', 'year', 'all'
+    let timeCondition = '';
+    const params = [];
+
+    if (filter && filter !== 'all') {
+      const now = new Date();
+      let startDate = new Date();
+      
+      if (filter === 'day') {
+        startDate.setHours(0, 0, 0, 0);
+      } else if (filter === 'week') {
+        const day = now.getDay();
+        const diff = now.getDate() - day + (day === 0 ? -6 : 1); // Monday
+        startDate.setDate(diff);
+        startDate.setHours(0, 0, 0, 0);
+      } else if (filter === 'month') {
+        startDate.setDate(1);
+        startDate.setHours(0, 0, 0, 0);
+      } else if (filter === 'quarter') {
+        const quarter = Math.floor(now.getMonth() / 3);
+        startDate.setMonth(quarter * 3);
+        startDate.setDate(1);
+        startDate.setHours(0, 0, 0, 0);
+      } else if (filter === 'year') {
+        startDate.setMonth(0);
+        startDate.setDate(1);
+        startDate.setHours(0, 0, 0, 0);
+      }
+      
+      timeCondition = ' AND d.thoi_gian_tao >= ?';
+      params.push(startDate.toISOString());
+    }
+
     // Tổng doanh thu (Chỉ tính đơn hàng đã hoàn tất - trạng thái 3, nhưng tạm thời tính tổng hoặc tuỳ logic. Ở đây ta tính tổng tiền tất cả trừ đơn hủy (4))
-    const revenueRes = await query('SELECT SUM(tong_tien) as totalRevenue FROM DonHang WHERE trang_thai != 4');
+    const revenueRes = await query(`SELECT SUM(tong_tien) as totalRevenue FROM DonHang d WHERE d.trang_thai != 4 ${timeCondition}`, params);
     const totalRevenue = revenueRes[0].totalRevenue || 0;
 
     // Tổng số đơn
-    const ordersRes = await query('SELECT COUNT(id) as totalOrders FROM DonHang');
+    const ordersRes = await query(`SELECT COUNT(id) as totalOrders FROM DonHang d WHERE 1=1 ${timeCondition}`, params);
     const totalOrders = ordersRes[0].totalOrders || 0;
 
     // Số đơn đang chờ xác nhận (trạng thái 1)
-    const pendingRes = await query('SELECT COUNT(id) as pendingOrders FROM DonHang WHERE trang_thai = 1');
+    const pendingRes = await query(`SELECT COUNT(id) as pendingOrders FROM DonHang d WHERE d.trang_thai = 1 ${timeCondition}`, params);
     const pendingOrders = pendingRes[0].pendingOrders || 0;
 
     // 5 đơn hàng mới nhất
@@ -405,9 +461,10 @@ export const getOrderStats = async (req, res) => {
         dc.nguoi_nhan
       FROM DonHang d
       JOIN DiaChi dc ON d.dia_chi_id = dc.id
+      WHERE 1=1 ${timeCondition}
       ORDER BY d.thoi_gian_tao DESC
       LIMIT 5
-    `);
+    `, params);
 
     res.json({
       totalRevenue,

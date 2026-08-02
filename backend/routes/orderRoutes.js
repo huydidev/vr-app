@@ -1,5 +1,5 @@
 import express from 'express';
-import { createOrder, getMyOrders, getAllOrders, updateOrderStatus, getOrderStats, getOrderById, getMyAddresses, applyPromo, mockPayment } from '../controllers/orderController.js';
+import { createOrder, getMyOrders, getAllOrders, updateOrderStatus, getOrderStats, getOrderById, getMyAddresses, applyPromo, mockPayment, getOrdersByUser } from '../controllers/orderController.js';
 import { authMiddleware } from '../controllers/authController.js';
 
 const router = express.Router();
@@ -28,6 +28,9 @@ router.get('/stats', getOrderStats);
 
 // Lấy toàn bộ đơn hàng
 router.get('/', getAllOrders);
+
+// Lấy toàn bộ đơn hàng của 1 khách hàng cụ thể
+router.get('/user/:userId', getOrdersByUser);
 
 // Lấy chi tiết 1 đơn hàng
 router.get('/:id', getOrderById);

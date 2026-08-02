@@ -11,9 +11,9 @@ export default function ProductList() {
   const [sortOrder, setSortOrder] = useState("newest");
   const [currentPage, setCurrentPage] = useState(1);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [isCatOpen, setIsCatOpen] = useState(true);
-  const [isLoaiSPOpen, setIsLoaiSPOpen] = useState(true);
-  const [isPriceOpen, setIsPriceOpen] = useState(true);
+  const [isCatOpen, setIsCatOpen] = useState(false);
+  const [isLoaiSPOpen, setIsLoaiSPOpen] = useState(false);
+  const [isPriceOpen, setIsPriceOpen] = useState(false);
   const [searchParams] = useSearchParams();
   const query = searchParams.get("q") || "";
   const categoryParam = searchParams.get("category");

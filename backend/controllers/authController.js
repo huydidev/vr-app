@@ -157,10 +157,47 @@ export const getAllCustomers = async (req, res) => {
     if (req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Chỉ Admin mới có quyền thực hiện' });
     }
-    const customers = await query("SELECT id, ho_ten, so_dien_thoai, role, thoi_gian_tao FROM NguoiDung WHERE role = 'user' ORDER BY thoi_gian_tao DESC");
+    const customers = await query(`
+      SELECT 
+        n.id, n.ho_ten, n.so_dien_thoai, n.role, n.thoi_gian_tao,
+        COALESCE(SUM(d.tong_tien), 0) as tong_chi_tieu
+      FROM NguoiDung n
+      LEFT JOIN DonHang d ON n.id = d.nguoi_dung_id AND d.trang_thai = 3
+      WHERE n.role = 'user'
+      GROUP BY n.id
+      ORDER BY n.thoi_gian_tao DESC
+    `);
     res.json(customers);
   } catch (error) {
     console.error('Lỗi lấy danh sách khách hàng:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
+// PUT /api/users/customers/:id (Admin Only)
+export const updateCustomer = async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Chỉ Admin mới có quyền thực hiện' });
+    }
+    const { id } = req.params;
+    const { ho_ten, so_dien_thoai, mat_khau } = req.body;
+    
+    if (!ho_ten || !so_dien_thoai) {
+      return res.status(400).json({ message: 'Thiếu thông tin bắt buộc' });
+    }
+
+    if (mat_khau && mat_khau.trim() !== '') {
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(mat_khau, salt);
+      await execute('UPDATE NguoiDung SET ho_ten = ?, so_dien_thoai = ?, mat_khau = ? WHERE id = ? AND role = "user"', [ho_ten, so_dien_thoai, hashedPassword, id]);
+    } else {
+      await execute('UPDATE NguoiDung SET ho_ten = ?, so_dien_thoai = ? WHERE id = ? AND role = "user"', [ho_ten, so_dien_thoai, id]);
+    }
+    
+    res.json({ message: 'Cập nhật thành công' });
+  } catch (error) {
+    console.error('Lỗi cập nhật khách hàng:', error);
     res.status(500).json({ message: 'Lỗi server' });
   }
 };

@@ -34,7 +34,7 @@ export default function AdminLayout() {
       case '/admin/payments': return 'Quản lý Thanh toán';
       case '/admin/reports': return 'Báo cáo thống kê';
       case '/admin/settings': return 'Cài đặt chung';
-      default: return 'Bảng điều khiển';
+      default: return 'Tổng quan kinh doanh';
     }
   };
 

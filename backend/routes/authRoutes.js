@@ -1,5 +1,5 @@
 import express from 'express';
-import { register, login, getMe, authMiddleware, getAllCustomers, updateProfile, changePassword } from '../controllers/authController.js';
+import { register, login, getMe, authMiddleware, getAllCustomers, updateCustomer, updateProfile, changePassword } from '../controllers/authController.js';
 
 const router = express.Router();
 
@@ -16,5 +16,6 @@ router.put('/password', authMiddleware, changePassword);
 
 // API Admin
 router.get('/customers', authMiddleware, getAllCustomers);
+router.put('/customers/:id', authMiddleware, updateCustomer);
 
 export default router;

@@ -84,3 +84,6 @@
 [2026-08-01T01:31:54.145Z] POST /api/upload - Bắt đầu xử lý multer
 [2026-08-01T01:31:54.149Z] Multer OK, body: {}, file: sofa2nguoingoi_hoi_vuong1.usdz
 [2026-08-01T01:31:54.149Z] Upload thành công: /uploads/sofa2nguoingoi_hoi_vuong1-1785547914148-934387033.usdz
+[2026-08-02T04:49:30.909Z] POST /api/upload - Bắt đầu xử lý multer
+[2026-08-02T04:49:30.917Z] Multer OK, body: {}, file: Screenshot 2026-08-01 234552.png
+[2026-08-02T04:49:30.917Z] Upload thành công: /uploads/Screenshot-2026-08-01-234552-1785646170914-618337237.png

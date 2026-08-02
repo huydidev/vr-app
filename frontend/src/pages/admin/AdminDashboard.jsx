@@ -6,12 +6,14 @@ import { Link } from 'react-router-dom';
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [timeFilter, setTimeFilter] = useState('all');
   const { token } = useAuth();
 
   useEffect(() => {
     const fetchStats = async () => {
+      setLoading(true);
       try {
-        const res = await fetch(`${API_URL}/api/orders/stats`, {
+        const res = await fetch(`${API_URL}/api/orders/stats?filter=${timeFilter}`, {
           headers: {
             'Authorization': `Bearer ${token}`
           }
@@ -28,14 +30,30 @@ export default function AdminDashboard() {
     };
 
     fetchStats();
-  }, [token]);
+  }, [token, timeFilter]);
 
   if (loading) return <div className="p-8 text-slate-600">Đang tải thống kê...</div>;
   if (!stats) return <div className="p-8 text-red-500">Không thể tải dữ liệu</div>;
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <h1 className="text-2xl font-bold text-slate-900 mb-6">Tổng quan Kinh doanh</h1>
+    <div className="max-w-6xl mx-auto -mt-2 md:-mt-4">
+      
+      {/* Bộ lọc thời gian */}
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-xl font-bold text-slate-800">Thống kê</h2>
+        <select 
+          value={timeFilter}
+          onChange={(e) => setTimeFilter(e.target.value)}
+          className="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm cursor-pointer transition-colors"
+        >
+          <option value="day">Hôm nay</option>
+          <option value="week">Tuần này</option>
+          <option value="month">Tháng này</option>
+          <option value="quarter">Quý này</option>
+          <option value="year">Năm nay</option>
+          <option value="all">Tất cả thời gian</option>
+        </select>
+      </div>
 
       {/* Grid Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">

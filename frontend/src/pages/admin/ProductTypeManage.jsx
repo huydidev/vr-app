@@ -70,10 +70,7 @@ export default function ProductTypeManage() {
   };
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-slate-800">Cấu trúc Hàng hoá (Loại sản phẩm)</h2>
-      </div>
+    <div className="w-full -mt-2 md:-mt-4">
 
       <div className="flex border-b border-slate-200 mb-6">
         <button
@@ -180,6 +177,34 @@ function CategoryManager() {
   const [categories, setCategories] = useState([]);
   const [isAdding, setIsAdding] = useState(false);
   const [newName, setNewName] = useState('');
+  const [newImage, setNewImage] = useState('');
+
+  const [editId, setEditId] = useState(null);
+  const [editName, setEditName] = useState('');
+  const [editImage, setEditImage] = useState('');
+
+  const handleUploadImage = async (file, setter) => {
+    if (!file) return;
+    const uploadData = new FormData();
+    uploadData.append('file', file);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/api/upload`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` },
+        body: uploadData
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setter(`${API_URL}${data.url}`);
+      } else {
+        alert('Lỗi upload ảnh');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Lỗi upload ảnh');
+    }
+  };
 
   const fetchCategories = async () => {
     try {
@@ -204,15 +229,40 @@ function CategoryManager() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ ten: newName.trim() })
+        body: JSON.stringify({ ten: newName.trim(), hinh_anh_url: newImage.trim() })
       });
       if (res.ok) {
         fetchCategories();
         setIsAdding(false);
         setNewName('');
+        setNewImage('');
       } else {
         const err = await res.json();
         alert(err.message || 'Lỗi thêm danh mục');
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleUpdate = async () => {
+    if (!editName.trim()) return alert('Vui lòng nhập tên danh mục');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/api/categories/${editId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ ten: editName.trim(), hinh_anh_url: editImage.trim() })
+      });
+      if (res.ok) {
+        fetchCategories();
+        setEditId(null);
+      } else {
+        const err = await res.json();
+        alert(err.message || 'Lỗi cập nhật danh mục');
       }
     } catch (e) {
       console.error(e);
@@ -247,19 +297,36 @@ function CategoryManager() {
 
       <div className="p-6">
         {isAdding && (
-          <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100 flex gap-4 items-end">
+          <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100 flex flex-col md:flex-row gap-4 items-end">
             <div className="flex-1">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Tên danh mục mới</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Tên danh mục</label>
               <input 
                 type="text" 
                 value={newName} 
                 onChange={e => setNewName(e.target.value)} 
-                placeholder="Ví dụ: Ngoài trời" 
+                placeholder="Ví dụ: Phòng khách" 
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 autoFocus
               />
             </div>
-            <button onClick={handleAdd} className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 h-[42px]">
+            <div className="flex-1">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Ảnh / Icon (URL hoặc Tải lên)</label>
+              <div className="flex gap-2">
+                <input 
+                  type="text" 
+                  value={newImage} 
+                  onChange={e => setNewImage(e.target.value)} 
+                  placeholder="https://..." 
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <label className="bg-slate-200 text-slate-700 px-3 py-2 rounded-lg cursor-pointer hover:bg-slate-300 flex items-center justify-center whitespace-nowrap text-sm font-medium">
+                  <svg className="w-4 h-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                  Tải ảnh
+                  <input type="file" className="hidden" accept="image/*" onChange={(e) => handleUploadImage(e.target.files[0], setNewImage)} />
+                </label>
+              </div>
+            </div>
+            <button onClick={handleAdd} className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 h-[42px] w-full md:w-auto mt-4 md:mt-0">
               Lưu danh mục
             </button>
           </div>
@@ -267,15 +334,67 @@ function CategoryManager() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {categories.map(cat => (
-            <div key={cat.id} className="group border border-slate-200 rounded-xl p-4 flex justify-between items-center hover:border-blue-300 hover:shadow-md transition-all bg-white">
-              <span className="font-medium text-slate-800">{cat.ten}</span>
-              <button 
-                onClick={() => handleDelete(cat.id, cat.ten)}
-                className="opacity-0 group-hover:opacity-100 text-red-500 hover:bg-red-50 p-2 rounded-lg transition-all"
-                title="Xoá danh mục"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-              </button>
+            <div key={cat.id} className="group border border-slate-200 rounded-xl p-4 flex flex-col hover:border-blue-300 hover:shadow-md transition-all bg-white relative">
+              {editId === cat.id ? (
+                <div className="flex flex-col gap-3 w-full">
+                  <input 
+                    type="text" 
+                    value={editName} 
+                    onChange={e => setEditName(e.target.value)} 
+                    className="w-full px-2 py-1 text-sm border border-slate-300 rounded focus:ring-1 focus:ring-blue-500"
+                    placeholder="Tên danh mục"
+                  />
+                  <div className="flex gap-2">
+                    <input 
+                      type="text" 
+                      value={editImage} 
+                      onChange={e => setEditImage(e.target.value)} 
+                      className="w-full px-2 py-1 text-sm border border-slate-300 rounded focus:ring-1 focus:ring-blue-500"
+                      placeholder="Link Ảnh / Icon"
+                    />
+                    <label className="bg-slate-200 text-slate-700 px-2 py-1 rounded cursor-pointer hover:bg-slate-300 flex items-center justify-center whitespace-nowrap text-xs font-medium">
+                      <svg className="w-3 h-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                      Tải lên
+                      <input type="file" className="hidden" accept="image/*" onChange={(e) => handleUploadImage(e.target.files[0], setEditImage)} />
+                    </label>
+                  </div>
+                  <div className="flex gap-2 justify-end">
+                    <button onClick={() => setEditId(null)} className="px-3 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium">Hủy</button>
+                    <button onClick={handleUpdate} className="px-3 py-1 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium">Lưu</button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex justify-between items-start w-full">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-100">
+                        {cat.hinh_anh_url ? (
+                          <img src={cat.hinh_anh_url} alt={cat.ten} className="w-full h-full object-cover" />
+                        ) : (
+                          <svg className="w-6 h-6 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                        )}
+                      </div>
+                      <span className="font-bold text-slate-800 text-base">{cat.ten}</span>
+                    </div>
+                    <div className="flex opacity-0 group-hover:opacity-100 transition-opacity gap-1">
+                      <button 
+                        onClick={() => { setEditId(cat.id); setEditName(cat.ten); setEditImage(cat.hinh_anh_url || ''); }}
+                        className="text-blue-500 hover:bg-blue-50 p-2 rounded-lg transition-all"
+                        title="Sửa danh mục"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                      </button>
+                      <button 
+                        onClick={() => handleDelete(cat.id, cat.ten)}
+                        className="text-red-500 hover:bg-red-50 p-2 rounded-lg transition-all"
+                        title="Xoá danh mục"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           ))}
           {categories.length === 0 && !isAdding && (
