@@ -220,6 +220,53 @@ execute(`
   ALTER TABLE DiaChi ADD COLUMN is_hidden BOOLEAN DEFAULT 0
 `).then(() => console.log('Đã tự động thêm cột is_hidden vào bảng DiaChi')).catch(() => {});
 
+// Tự động Migrate thêm cột phan_loai và sửa Primary Key cho Giỏ hàng / Đơn hàng
+const migrateCartOrder = async () => {
+  try {
+    await execute('ALTER TABLE ChiTietGioHang ADD COLUMN phan_loai VARCHAR(255)');
+    console.log('Đã thêm phan_loai vào ChiTietGioHang');
+    // Drop PK for ChiTietGioHang by recreating
+    await execute(`
+      CREATE TABLE ChiTietGioHang_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        gio_hang_id VARCHAR(20),
+        san_pham_id VARCHAR(20),
+        phan_loai VARCHAR(255),
+        so_luong INTEGER NOT NULL DEFAULT 1,
+        thoi_gian_them DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (gio_hang_id) REFERENCES GioHang(id) ON DELETE CASCADE,
+        FOREIGN KEY (san_pham_id) REFERENCES SanPham(id) ON DELETE CASCADE
+      )
+    `);
+    await execute('INSERT INTO ChiTietGioHang_new (gio_hang_id, san_pham_id, phan_loai, so_luong, thoi_gian_them) SELECT gio_hang_id, san_pham_id, phan_loai, so_luong, thoi_gian_them FROM ChiTietGioHang');
+    await execute('DROP TABLE ChiTietGioHang');
+    await execute('ALTER TABLE ChiTietGioHang_new RENAME TO ChiTietGioHang');
+  } catch(e) {}
+  
+  try {
+    await execute('ALTER TABLE ChiTietDonHang ADD COLUMN phan_loai VARCHAR(255)');
+    console.log('Đã thêm phan_loai vào ChiTietDonHang');
+    // Drop PK for ChiTietDonHang by recreating
+    await execute(`
+      CREATE TABLE ChiTietDonHang_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        don_hang_id VARCHAR(50) NOT NULL,
+        san_pham_id VARCHAR(20) NOT NULL,
+        phan_loai VARCHAR(255),
+        so_luong INTEGER NOT NULL,
+        gia_nhap_luc_mua INTEGER DEFAULT 0,
+        gia_luc_mua INTEGER NOT NULL,
+        FOREIGN KEY (don_hang_id) REFERENCES DonHang(id) ON DELETE CASCADE,
+        FOREIGN KEY (san_pham_id) REFERENCES SanPham(id)
+      )
+    `);
+    await execute('INSERT INTO ChiTietDonHang_new (don_hang_id, san_pham_id, phan_loai, so_luong, gia_nhap_luc_mua, gia_luc_mua) SELECT don_hang_id, san_pham_id, phan_loai, so_luong, gia_nhap_luc_mua, gia_luc_mua FROM ChiTietDonHang');
+    await execute('DROP TABLE ChiTietDonHang');
+    await execute('ALTER TABLE ChiTietDonHang_new RENAME TO ChiTietDonHang');
+  } catch(e) {}
+};
+migrateCartOrder();
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 

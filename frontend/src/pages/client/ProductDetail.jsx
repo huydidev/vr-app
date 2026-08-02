@@ -187,6 +187,12 @@ export default function ProductDetail() {
       return;
     }
 
+    let phan_loai_arr = [];
+    if (selectedSize) phan_loai_arr.push(`Size: ${selectedSize.ten}`);
+    if (selectedVarColor) phan_loai_arr.push(`Màu: ${selectedVarColor.ten}`);
+    if (selectedMaterial) phan_loai_arr.push(`Chất liệu: ${selectedMaterial.ten}`);
+    const phan_loai = phan_loai_arr.length > 0 ? phan_loai_arr.join(' - ') : null;
+
     setAddingToCart(true);
     try {
       const res = await fetch(`${API_URL}/api/cart/add`, {
@@ -195,7 +201,7 @@ export default function ProductDetail() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ san_pham_id: product.id, so_luong: 1 })
+        body: JSON.stringify({ san_pham_id: product.id, so_luong: 1, phan_loai })
       });
 
       if (res.ok) {

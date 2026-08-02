@@ -382,6 +382,9 @@ export default function Profile() {
                       />
                       <div className="flex-1">
                         <h4 className="font-bold text-slate-800 text-sm line-clamp-1">{item.ten}</h4>
+                        {item.phan_loai && (
+                          <p className="text-xs font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded inline-block w-fit mt-0.5">{item.phan_loai}</p>
+                        )}
                         <p className="text-xs text-slate-500 mt-0.5">SL: {item.so_luong}</p>
                       </div>
                       <div className="font-bold text-slate-700 text-sm">
@@ -562,6 +565,9 @@ export default function Profile() {
                       <img src={item.hinh_anh_url || "https://via.placeholder.com/150"} className="w-16 h-16 object-cover rounded-lg border border-slate-200" />
                       <div className="flex-1">
                         <h4 className="font-bold text-slate-800 text-sm">{item.ten}</h4>
+                        {item.phan_loai && (
+                          <p className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded inline-block w-fit mt-1">{item.phan_loai}</p>
+                        )}
                         <div className="text-sm text-slate-500 flex gap-4 mt-1">
                           <span>Đơn giá: {(item.gia_luc_mua || 0).toLocaleString('vi-VN')} ₫</span>
                           <span>SL: <b className="text-slate-700">{item.so_luong}</b></span>

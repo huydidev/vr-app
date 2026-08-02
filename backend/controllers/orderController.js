@@ -39,7 +39,7 @@ export const createOrder = async (req, res) => {
       SELECT c.*, s.gia as gia_ban, s.danh_muc 
       FROM ChiTietGioHang c
       JOIN SanPham s ON c.san_pham_id = s.id
-      WHERE c.gio_hang_id = ? AND c.san_pham_id IN (${placeholders})
+      WHERE c.gio_hang_id = ? AND c.id IN (${placeholders})
     `, [cart.id, ...selected_items]);
 
     if (cartItems.length === 0) {
@@ -114,11 +114,11 @@ export const createOrder = async (req, res) => {
 
       // 5. Lưu chi tiết đơn hàng (Lấy giá hiện tại từ bảng SanPham)
       await execute(`
-        INSERT INTO ChiTietDonHang (don_hang_id, san_pham_id, so_luong, gia_luc_mua, gia_nhap_luc_mua)
-        SELECT ?, c.san_pham_id, c.so_luong, s.gia, COALESCE(s.gia_nhap, 0)
+        INSERT INTO ChiTietDonHang (don_hang_id, san_pham_id, phan_loai, so_luong, gia_luc_mua, gia_nhap_luc_mua)
+        SELECT ?, c.san_pham_id, c.phan_loai, c.so_luong, s.gia, COALESCE(s.gia_nhap, 0)
         FROM ChiTietGioHang c
         JOIN SanPham s ON c.san_pham_id = s.id
-        WHERE c.gio_hang_id = ? AND c.san_pham_id IN (${placeholders})
+        WHERE c.gio_hang_id = ? AND c.id IN (${placeholders})
       `, [donHangId, cart.id, ...selected_items]);
 
       // 5.5. Trừ tồn kho
@@ -138,7 +138,7 @@ export const createOrder = async (req, res) => {
       }
 
       // 6. Xóa các mặt hàng đã chọn khỏi giỏ hàng
-      await execute(`DELETE FROM ChiTietGioHang WHERE gio_hang_id = ? AND san_pham_id IN (${placeholders})`, [cart.id, ...selected_items]);
+      await execute(`DELETE FROM ChiTietGioHang WHERE gio_hang_id = ? AND id IN (${placeholders})`, [cart.id, ...selected_items]);
       
       // Tính lại tổng tiền giỏ hàng
       const remainingItems = await query(`
@@ -192,7 +192,7 @@ export const getMyOrders = async (req, res) => {
       // SQLite limit variables in IN clause, but for small personal lists it's fine
       const placeholders = orderIds.map(() => '?').join(',');
       const allItems = await query(`
-        SELECT c.don_hang_id, c.san_pham_id, c.so_luong, c.gia_luc_mua, s.ten, s.hinh_anh_url
+        SELECT c.don_hang_id, c.san_pham_id, c.so_luong, c.gia_luc_mua, c.phan_loai, s.ten, s.hinh_anh_url
         FROM ChiTietDonHang c
         JOIN SanPham s ON c.san_pham_id = s.id
         WHERE c.don_hang_id IN (${placeholders})
@@ -346,12 +346,13 @@ export const applyPromo = async (req, res) => {
     
     let cartItems = [];
     if (selected_items && Array.isArray(selected_items) && selected_items.length > 0) {
+      // Lấy chi tiết các SP được chọn dựa theo cart_item_id (c.id)
       const placeholders = selected_items.map(() => '?').join(',');
       cartItems = await query(`
-        SELECT c.*, s.danh_muc, s.gia as gia_ban 
+        SELECT c.id as cart_item_id, c.san_pham_id, c.so_luong, s.gia, s.ton_kho, s.danh_muc
         FROM ChiTietGioHang c
         JOIN SanPham s ON c.san_pham_id = s.id
-        WHERE c.gio_hang_id = ? AND c.san_pham_id IN (${placeholders})
+        WHERE c.gio_hang_id = ? AND c.id IN (${placeholders})
       `, [cartId, ...selected_items]);
     } else {
       cartItems = await query(`
@@ -503,7 +504,7 @@ export const getOrderById = async (req, res) => {
     const order = orders[0];
 
     const items = await query(`
-      SELECT c.san_pham_id, c.so_luong, c.gia_luc_mua, s.ten, s.hinh_anh_url
+      SELECT c.san_pham_id, c.so_luong, c.gia_luc_mua, c.phan_loai, s.ten, s.hinh_anh_url
       FROM ChiTietDonHang c
       JOIN SanPham s ON c.san_pham_id = s.id
       WHERE c.don_hang_id = ?

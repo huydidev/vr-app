@@ -1,11 +1,13 @@
 import { API_URL } from '../../config';
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function OrderManage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
   
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [orderDetail, setOrderDetail] = useState(null);
@@ -102,7 +104,16 @@ export default function OrderManage() {
 
   if (loading) return <div className="p-8 text-center text-slate-600">Đang tải danh sách đơn hàng...</div>;
 
-  const filteredOrders = statusFilter === 'all' ? orders : orders.filter(o => o.trang_thai === parseInt(statusFilter, 10));
+  const filteredByStatus = statusFilter === 'all' ? orders : orders.filter(o => o.trang_thai === parseInt(statusFilter, 10));
+  
+  const filteredOrders = filteredByStatus.filter(o => {
+    if (!searchTerm) return true;
+    const term = searchTerm.toLowerCase();
+    const shortId = o.id.split('-')[0].toLowerCase();
+    return shortId.includes(term) ||
+           (o.nguoi_nhan && o.nguoi_nhan.toLowerCase().includes(term)) ||
+           (o.so_dien_thoai && o.so_dien_thoai.includes(term));
+  });
 
   const counts = {
     all: orders.length,
@@ -123,27 +134,42 @@ export default function OrderManage() {
   return (
     <div className="max-w-6xl mx-auto relative -mt-2 md:-mt-4">
 
-      <div className="flex gap-2 overflow-x-auto mb-4 pb-2 no-scrollbar">
-        {tabs.map(tab => (
-          <button
-            key={tab.value}
-            onClick={() => setStatusFilter(tab.value)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${
-              statusFilter === tab.value 
-                ? 'bg-blue-600 text-white border-blue-600 shadow-sm' 
-                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
-            }`}
-          >
-            {tab.label}
-            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-              statusFilter === tab.value 
-                ? 'bg-white/20 text-white' 
-                : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'
-            }`}>
-              {counts[tab.value]}
-            </span>
-          </button>
-        ))}
+      <div className="flex flex-col md:flex-row gap-4 mb-4 md:items-center justify-between">
+        <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0 no-scrollbar w-full md:w-auto">
+          {tabs.map(tab => (
+            <button
+              key={tab.value}
+              onClick={() => setStatusFilter(tab.value)}
+              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${
+                statusFilter === tab.value 
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-sm' 
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+              }`}
+            >
+              {tab.label}
+              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                statusFilter === tab.value 
+                  ? 'bg-white/20 text-white' 
+                  : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'
+              }`}>
+                {counts[tab.value]}
+              </span>
+            </button>
+          ))}
+        </div>
+        
+        <div className="relative w-full md:w-72 shrink-0">
+          <input 
+            type="text" 
+            placeholder="Tìm mã đơn, tên, SĐT..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white shadow-sm"
+          />
+          <svg className="w-5 h-5 text-slate-400 absolute left-3 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -209,60 +235,43 @@ export default function OrderManage() {
       </div>
 
       {/* Modal Chi tiết đơn hàng */}
-      {selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="p-4 border-b flex justify-between items-center bg-slate-50">
+      {selectedOrder && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-[90vw] h-[90vh] overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
               <h2 className="text-lg font-bold text-slate-800">
                 Chi tiết Đơn hàng <span className="font-mono text-blue-600">#{selectedOrder.split('-')[0].toUpperCase()}</span>
               </h2>
               <button 
                 onClick={() => { setSelectedOrder(null); setOrderDetail(null); }}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 bg-white p-1 rounded-full shadow-sm"
               >
-                ✖
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
             
-            <div className="p-6 overflow-y-auto flex-1">
+            <div className="flex-1 flex flex-col md:flex-row p-6 gap-6 overflow-hidden">
               {loadingDetail ? (
-                <div className="text-center text-slate-500 py-8">Đang tải chi tiết...</div>
+                <div className="w-full flex items-center justify-center text-slate-500 py-8">Đang tải chi tiết...</div>
               ) : orderDetail ? (
-                <div className="space-y-6">
-                  {/* Info */}
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div className="space-y-1">
-                      <p className="text-slate-500">Khách hàng</p>
-                      <p className="font-medium text-slate-900">{orderDetail.nguoi_nhan}</p>
-                      <p className="text-slate-600">{orderDetail.so_dien_thoai}</p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-slate-500">Trạng thái</p>
-                      <span className={`inline-block px-2 py-1 rounded text-xs font-bold ${getStatusColor(orderDetail.trang_thai)}`}>
-                        {getStatusText(orderDetail.trang_thai)}
-                      </span>
-                    </div>
-                    <div className="space-y-1 col-span-2">
-                      <p className="text-slate-500">Địa chỉ giao hàng</p>
-                      <p className="font-medium text-slate-900">{orderDetail.so_nha_ten_duong}</p>
-                      <p className="text-slate-600 text-xs">{[orderDetail.phuong_xa, orderDetail.quan_huyen, orderDetail.tinh_thanh].filter(Boolean).join(', ')}</p>
-                    </div>
-                  </div>
-
-                  {/* Items */}
-                  <div>
-                    <h3 className="font-bold text-slate-800 mb-3 border-b pb-2">Sản phẩm đã mua</h3>
-                    <div className="space-y-3">
+                <>
+                  {/* Left Column: Products (70%) */}
+                  <div className="w-full md:w-[70%] flex flex-col">
+                    <h3 className="font-bold text-slate-800 mb-3 border-b border-slate-100 pb-2 shrink-0">Sản phẩm đã mua</h3>
+                    <div className="flex-1 overflow-y-auto space-y-3 pr-2">
                       {orderDetail.items?.map((item, idx) => (
                         <div key={idx} className="flex gap-4 items-center bg-slate-50 p-3 rounded-lg border border-slate-100">
                           <img 
                             src={item.hinh_anh_url || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="%23e2e8f0"/></svg>'} 
                             alt={item.ten}
-                            className="w-16 h-16 object-cover rounded bg-white border"
+                            className="w-16 h-16 object-cover rounded bg-white border border-slate-100"
                             onError={(e) => { e.target.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="%23e2e8f0"/></svg>'; }}
                           />
                           <div className="flex-1">
                             <p className="font-medium text-slate-900 line-clamp-1">{item.ten}</p>
+                            {item.phan_loai && (
+                              <p className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded inline-block w-fit mb-1">{item.phan_loai}</p>
+                            )}
                             <p className="text-sm text-slate-500">SL: {item.so_luong} x <span className="font-medium text-blue-700">{item.gia_luc_mua.toLocaleString('vi-VN')} ₫</span></p>
                           </div>
                           <div className="font-bold text-slate-900">
@@ -273,26 +282,63 @@ export default function OrderManage() {
                     </div>
                   </div>
 
-                  <div className="flex justify-between items-center pt-4 border-t border-slate-200">
-                    <span className="font-bold text-slate-700">Tổng cộng:</span>
-                    <span className="text-xl font-bold text-blue-600">{orderDetail.tong_tien.toLocaleString('vi-VN')} ₫</span>
+                  {/* Right Column: Info & Totals (30%) */}
+                  <div className="w-full md:w-[30%] flex flex-col">
+                    <div className="bg-slate-50 border border-slate-100 rounded-xl p-5 shadow-sm flex-1 flex flex-col justify-between">
+                      <div className="space-y-4">
+                        <h4 className="font-bold text-slate-800 mb-2 border-b border-slate-100 pb-1.5 text-sm">Thông tin đơn hàng</h4>
+                        <div className="space-y-1">
+                          <p className="text-xs font-medium text-slate-500">Khách hàng</p>
+                          <p className="font-semibold text-slate-900 text-sm">{orderDetail.nguoi_nhan}</p>
+                          <p className="text-slate-600 text-xs">{orderDetail.so_dien_thoai}</p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-xs font-medium text-slate-500">Ngày đặt hàng</p>
+                          <p className="font-semibold text-slate-900 text-sm">{new Date(orderDetail.thoi_gian_tao || orderDetail.ngay_dat).toLocaleString('vi-VN')}</p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-xs font-medium text-slate-500">Trạng thái</p>
+                          <span className={`inline-block px-2 py-1 rounded text-xs font-bold ${getStatusColor(orderDetail.trang_thai)}`}>
+                            {getStatusText(orderDetail.trang_thai)}
+                          </span>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-xs font-medium text-slate-500">Địa chỉ giao hàng</p>
+                          <p className="font-medium text-slate-900 text-sm">{orderDetail.so_nha_ten_duong}</p>
+                          <p className="text-slate-600 text-xs">{[orderDetail.phuong_xa, orderDetail.quan_huyen, orderDetail.tinh_thanh].filter(Boolean).join(', ')}</p>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 pt-4 border-t border-slate-100 space-y-2 text-sm">
+                        <div className="flex justify-between text-slate-600">
+                          <span>Phí ship:</span>
+                          <span>{orderDetail.phi_van_chuyen ? orderDetail.phi_van_chuyen.toLocaleString('vi-VN') + ' ₫' : 'Miễn phí'}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-600">
+                          <span>Giảm giá:</span>
+                          <span className="text-red-500">-{orderDetail.giam_gia ? orderDetail.giam_gia.toLocaleString('vi-VN') : '0'} ₫</span>
+                        </div>
+                        <div className="flex justify-between text-slate-600">
+                          <span>Thanh toán:</span>
+                          <span className={orderDetail.trang_thai_thanh_toan === 1 ? 'font-bold text-emerald-600' : 'font-bold text-amber-600'}>
+                            {orderDetail.trang_thai_thanh_toan === 1 ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center pt-3 border-t border-slate-200 mt-2">
+                          <span className="font-bold text-slate-700">Tổng cộng:</span>
+                          <span className="text-lg font-bold text-blue-600">{orderDetail.tong_tien.toLocaleString('vi-VN')} ₫</span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                </>
               ) : (
-                <div className="text-center text-red-500">Lỗi tải dữ liệu.</div>
+                <div className="w-full text-center text-red-500">Lỗi tải dữ liệu.</div>
               )}
             </div>
-            
-            <div className="p-4 border-t bg-slate-50 flex justify-end">
-              <button 
-                onClick={() => { setSelectedOrder(null); setOrderDetail(null); }}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-sm font-medium transition"
-              >
-                Đóng
-              </button>
-            </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

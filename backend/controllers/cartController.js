@@ -60,7 +60,7 @@ export const getCart = async (req, res) => {
 
     // Lấy chi tiết các sản phẩm trong giỏ
     const items = await query(`
-      SELECT c.so_luong, s.id, s.ten, s.gia, s.hinh_anh_url, s.danh_muc,
+      SELECT c.id as cart_item_id, c.so_luong, c.phan_loai, s.id, s.ten, s.gia, s.hinh_anh_url, s.danh_muc,
              (SELECT MAX(gia_ban_cu) FROM LichSuGia WHERE san_pham_id = s.id AND gia_ban_cu > s.gia) as gia_goc
       FROM ChiTietGioHang c
       JOIN SanPham s ON c.san_pham_id = s.id
@@ -83,7 +83,7 @@ export const getCart = async (req, res) => {
 export const addToCart = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { san_pham_id, so_luong = 1 } = req.body;
+    const { san_pham_id, so_luong = 1, phan_loai = null } = req.body;
 
     if (!san_pham_id) {
       return res.status(400).json({ message: 'Thiếu mã sản phẩm' });
@@ -91,23 +91,31 @@ export const addToCart = async (req, res) => {
 
     const cart = await getOrCreateCart(userId);
 
-    // Kiểm tra sản phẩm đã có trong giỏ chưa
-    const existingItem = await query(
-      'SELECT * FROM ChiTietGioHang WHERE gio_hang_id = ? AND san_pham_id = ?', 
-      [cart.id, san_pham_id]
-    );
+    // Kiểm tra sản phẩm có cùng phân loại đã có trong giỏ chưa
+    let existingItem;
+    if (phan_loai) {
+      existingItem = await query(
+        'SELECT * FROM ChiTietGioHang WHERE gio_hang_id = ? AND san_pham_id = ? AND phan_loai = ?', 
+        [cart.id, san_pham_id, phan_loai]
+      );
+    } else {
+      existingItem = await query(
+        'SELECT * FROM ChiTietGioHang WHERE gio_hang_id = ? AND san_pham_id = ? AND phan_loai IS NULL', 
+        [cart.id, san_pham_id]
+      );
+    }
 
     if (existingItem.length > 0) {
       // Đã có -> Cập nhật số lượng (+ so_luong)
       await execute(
-        'UPDATE ChiTietGioHang SET so_luong = so_luong + ? WHERE gio_hang_id = ? AND san_pham_id = ?',
-        [so_luong, cart.id, san_pham_id]
+        'UPDATE ChiTietGioHang SET so_luong = so_luong + ? WHERE id = ?',
+        [so_luong, existingItem[0].id]
       );
     } else {
       // Chưa có -> Thêm mới
       await execute(
-        'INSERT INTO ChiTietGioHang (gio_hang_id, san_pham_id, so_luong) VALUES (?, ?, ?)',
-        [cart.id, san_pham_id, so_luong]
+        'INSERT INTO ChiTietGioHang (gio_hang_id, san_pham_id, phan_loai, so_luong) VALUES (?, ?, ?, ?)',
+        [cart.id, san_pham_id, phan_loai, so_luong]
       );
     }
 
@@ -125,9 +133,9 @@ export const addToCart = async (req, res) => {
 export const updateCartItem = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { san_pham_id, so_luong } = req.body;
+    const { id, so_luong } = req.body;
 
-    if (!san_pham_id || so_luong === undefined) {
+    if (!id || so_luong === undefined) {
       return res.status(400).json({ message: 'Dữ liệu không hợp lệ' });
     }
 
@@ -136,14 +144,14 @@ export const updateCartItem = async (req, res) => {
     if (so_luong <= 0) {
       // Nếu số lượng <= 0 thì xóa luôn
       await execute(
-        'DELETE FROM ChiTietGioHang WHERE gio_hang_id = ? AND san_pham_id = ?',
-        [cart.id, san_pham_id]
+        'DELETE FROM ChiTietGioHang WHERE gio_hang_id = ? AND id = ?',
+        [cart.id, id]
       );
     } else {
       // Cập nhật số lượng
       await execute(
-        'UPDATE ChiTietGioHang SET so_luong = ? WHERE gio_hang_id = ? AND san_pham_id = ?',
-        [so_luong, cart.id, san_pham_id]
+        'UPDATE ChiTietGioHang SET so_luong = ? WHERE gio_hang_id = ? AND id = ?',
+        [so_luong, cart.id, id]
       );
     }
 
@@ -159,13 +167,13 @@ export const updateCartItem = async (req, res) => {
 export const removeFromCart = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { san_pham_id } = req.params;
+    const { id } = req.params;
 
     const cart = await getOrCreateCart(userId);
 
     await execute(
-      'DELETE FROM ChiTietGioHang WHERE gio_hang_id = ? AND san_pham_id = ?',
-      [cart.id, san_pham_id]
+      'DELETE FROM ChiTietGioHang WHERE gio_hang_id = ? AND id = ?',
+      [cart.id, id]
     );
 
     await updateCartTotal(cart.id);

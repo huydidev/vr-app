@@ -304,6 +304,9 @@ export default function CustomerManage() {
                                 />
                                 <div className="flex-1">
                                   <p className="font-medium text-slate-800 text-xs line-clamp-1">{item.ten}</p>
+                                  {item.phan_loai && (
+                                    <p className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded inline-block w-fit mt-0.5 mb-1">{item.phan_loai}</p>
+                                  )}
                                   <p className="text-[11px] text-slate-500">SL: {item.so_luong} x <span className="font-medium text-blue-600">{item.gia_luc_mua.toLocaleString('vi-VN')} ₫</span></p>
                                 </div>
                                 <div className="font-bold text-slate-800 text-xs">

@@ -174,7 +174,9 @@ export default function Checkout() {
   const [promoMessage, setPromoMessage] = useState({ text: "", isError: false });
 
   // Tính toán tiền
-  const checkoutItems = cart?.items?.filter(item => selectedItems.includes(item.id)) || [];
+  const checkoutItems = cart?.items?.filter(item => 
+    selectedItems.some(id => String(id) === String(item.cart_item_id) || String(id) === String(item.id))
+  ) || [];
   const itemsTotal = checkoutItems.reduce((sum, item) => sum + (item.gia * item.so_luong), 0);
   const shippingFee = 30000;
   
@@ -365,7 +367,10 @@ export default function Checkout() {
                     <img src={item.hinh_anh_url} alt={item.ten} className="w-16 h-16 object-cover border border-slate-200 bg-gray-50" />
                     <div>
                       <h4 className="text-slate-800 line-clamp-2 leading-snug font-medium">{item.ten}</h4>
-                      <p className="text-slate-500 text-sm mt-1">Phân loại: {item.danh_muc}</p>
+                      <p className="text-slate-500 text-sm mt-1">{item.danh_muc}</p>
+                      {item.phan_loai && (
+                        <p className="text-slate-500 text-sm mt-0.5">{item.phan_loai}</p>
+                      )}
                     </div>
                   </div>
                   

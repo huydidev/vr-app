@@ -37,7 +37,7 @@ export default function Cart() {
     fetchCart();
   }, [token]);
 
-  const updateQuantity = async (san_pham_id, newQuantity) => {
+  const updateQuantity = async (cart_item_id, newQuantity) => {
     if (newQuantity < 0) return;
     
     try {
@@ -47,7 +47,7 @@ export default function Cart() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ san_pham_id, so_luong: newQuantity })
+        body: JSON.stringify({ id: cart_item_id, so_luong: newQuantity })
       });
       if (res.ok) {
         fetchCart();
@@ -57,9 +57,9 @@ export default function Cart() {
     }
   };
 
-  const removeItem = async (san_pham_id) => {
+  const removeItem = async (cart_item_id) => {
     try {
-      const res = await fetch(`${API_URL}/api/cart/remove/${san_pham_id}`, {
+      const res = await fetch(`${API_URL}/api/cart/remove/${cart_item_id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -94,7 +94,7 @@ export default function Cart() {
 
   const handleSelectAll = (e) => {
     if (e.target.checked) {
-      setSelectedItems(items.map(item => item.id));
+      setSelectedItems(items.map(item => item.cart_item_id));
     } else {
       setSelectedItems([]);
     }
@@ -102,13 +102,13 @@ export default function Cart() {
 
   const handleSelectItem = (id) => {
     if (selectedItems.includes(id)) {
-      setSelectedItems(selectedItems.filter(itemId => itemId !== id));
+      setSelectedItems(selectedItems.filter(i => i !== id));
     } else {
       setSelectedItems([...selectedItems, id]);
     }
   };
 
-  const selectedTotal = items.filter(item => selectedItems.includes(item.id)).reduce((sum, item) => sum + (item.gia * item.so_luong), 0);
+  const selectedTotal = items.filter(item => selectedItems.includes(item.cart_item_id)).reduce((sum, item) => sum + (item.gia * item.so_luong), 0);
   
   const handleCheckout = () => {
     if (selectedItems.length === 0) {
@@ -150,10 +150,15 @@ export default function Cart() {
             {items.map((item, index) => (
               <div key={item.id} className={`p-4 flex flex-col md:flex-row md:items-center gap-4 hover:bg-slate-50/50 transition-colors ${index !== items.length - 1 ? 'border-b border-slate-100' : ''}`}>
                 <div className="flex items-center px-0 md:px-4">
-                  <input type="checkbox" className="w-4 h-4 cursor-pointer accent-red-600" checked={selectedItems.includes(item.id)} onChange={() => handleSelectItem(item.id)} />
+                  <input 
+                    type="checkbox" 
+                    className="w-4 h-4 cursor-pointer accent-red-600"
+                    checked={selectedItems.includes(item.cart_item_id)}
+                    onChange={() => handleSelectItem(item.cart_item_id)}
+                  />
                 </div>
                 <div className="flex-1 flex gap-4 items-center">
-                  <Link to={`/san-pham/${item.id}`}>
+                  <Link to={`/product/${item.id}`}>
                     <img 
                       src={item.hinh_anh_url} 
                       alt={item.ten} 
@@ -161,10 +166,15 @@ export default function Cart() {
                     />
                   </Link>
                   <div className="flex flex-col justify-center">
-                    <Link to={`/san-pham/${item.id}`} className="text-slate-800 hover:text-red-600 transition-colors line-clamp-2">
+                    <Link to={`/product/${item.id}`} className="text-slate-800 hover:text-red-600 transition-colors line-clamp-2">
                       {item.ten}
                     </Link>
                     <p className="text-sm text-slate-500 mt-1">{item.danh_muc}</p>
+                    {item.phan_loai && (
+                      <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-1 rounded mt-1 inline-block w-fit">
+                        {item.phan_loai}
+                      </span>
+                    )}
                   </div>
                 </div>
                 
@@ -172,9 +182,9 @@ export default function Cart() {
                 <div className="flex items-center justify-between md:hidden mt-2">
                   <div className="text-red-600 font-medium">{(item.gia * item.so_luong).toLocaleString('vi-VN')} đ</div>
                   <div className="flex items-center gap-1 border border-slate-200 rounded-sm p-0.5">
-                    <button onClick={() => updateQuantity(item.id, item.so_luong - 1)} className="w-7 h-7 flex items-center justify-center text-slate-600 bg-white hover:bg-slate-50 border-r border-slate-200">-</button>
+                    <button onClick={() => updateQuantity(item.cart_item_id, item.so_luong - 1)} className="w-7 h-7 flex items-center justify-center text-slate-600 bg-white hover:bg-slate-50 border-r border-slate-200">-</button>
                     <span className="w-10 text-center text-sm font-medium">{item.so_luong}</span>
-                    <button onClick={() => updateQuantity(item.id, item.so_luong + 1)} className="w-7 h-7 flex items-center justify-center text-slate-600 bg-white hover:bg-slate-50 border-l border-slate-200">+</button>
+                    <button onClick={() => updateQuantity(item.cart_item_id, item.so_luong + 1)} className="w-7 h-7 flex items-center justify-center text-slate-600 bg-white hover:bg-slate-50 border-l border-slate-200">+</button>
                   </div>
                 </div>
 
@@ -190,20 +200,19 @@ export default function Cart() {
                 )}
                 <div className="w-32 hidden md:flex justify-center">
                   <div className="flex items-center border border-slate-300 rounded-sm overflow-hidden">
-                    <button onClick={() => updateQuantity(item.id, item.so_luong - 1)} className="w-8 h-8 flex items-center justify-center text-slate-600 bg-white hover:bg-slate-50 border-r border-slate-300 transition-colors">-</button>
+                    <button onClick={() => updateQuantity(item.cart_item_id, item.so_luong - 1)} className="w-8 h-8 flex items-center justify-center text-slate-600 bg-white hover:bg-slate-50 border-r border-slate-300 transition-colors">-</button>
                     <input type="text" readOnly value={item.so_luong} className="w-12 h-8 text-center text-sm text-slate-800 bg-white outline-none" />
-                    <button onClick={() => updateQuantity(item.id, item.so_luong + 1)} className="w-8 h-8 flex items-center justify-center text-slate-600 bg-white hover:bg-slate-50 border-l border-slate-300 transition-colors">+</button>
+                    <button onClick={() => updateQuantity(item.cart_item_id, item.so_luong + 1)} className="w-8 h-8 flex items-center justify-center text-slate-600 bg-white hover:bg-slate-50 border-l border-slate-300 transition-colors">+</button>
                   </div>
                 </div>
                 <div className="w-32 text-center font-medium text-red-600 hidden md:block">
                   {(item.gia * item.so_luong).toLocaleString('vi-VN')} đ
                 </div>
                 <div className="w-24 text-center hidden md:block">
-                  <button onClick={() => removeItem(item.id)} className="text-slate-800 hover:text-red-600 transition-colors text-sm font-medium">Xóa</button>
+                  <button onClick={() => removeItem(item.cart_item_id)} className="text-slate-800 hover:text-red-600 transition-colors text-sm font-medium">Xóa</button>
                 </div>
-
                 <div className="md:hidden text-right">
-                  <button onClick={() => removeItem(item.id)} className="text-slate-500 hover:text-red-600 text-sm">Xóa</button>
+                  <button onClick={() => removeItem(item.cart_item_id)} className="text-slate-500 hover:text-red-600 text-sm">Xóa</button>
                 </div>
               </div>
             ))}

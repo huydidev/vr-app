@@ -10,6 +10,6 @@ router.use(authMiddleware);
 router.get('/', getCart);
 router.post('/add', addToCart);
 router.put('/update', updateCartItem);
-router.delete('/remove/:san_pham_id', removeFromCart);
+router.delete('/remove/:id', removeFromCart);
 
 export default router;
