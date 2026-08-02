@@ -34,6 +34,8 @@ export default function PostForm({ isOpen, onClose, postId, onSuccess }) {
   const { token } = useAuth();
   const isEdit = Boolean(postId);
   
+  const [isViewMode, setIsViewMode] = useState(isEdit);
+  
   const [formData, setFormData] = useState({
     tieu_de: '',
     danh_muc: 'Blog',
@@ -160,6 +162,12 @@ export default function PostForm({ isOpen, onClose, postId, onSuccess }) {
     }
   }, [showEditorModal, token, formData.noi_dung]);
 
+  useEffect(() => {
+    if (quillInstance.current) {
+      quillInstance.current.enable(!isViewMode);
+    }
+  }, [isViewMode, showEditorModal]);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -215,83 +223,98 @@ export default function PostForm({ isOpen, onClose, postId, onSuccess }) {
 
   return createPortal(
     <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-5xl flex flex-col max-h-[90vh]">
-        <div className="flex items-center justify-between p-6 border-b border-slate-100">
-          <div>
-            <h2 className="text-xl font-bold text-slate-900">
-              {isEdit ? 'Sửa Bài viết' : 'Thêm Bài viết mới'}
-            </h2>
-            <p className="text-slate-500 text-sm mt-1">Biên tập nội dung để hiển thị trên website</p>
-          </div>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:bg-slate-100 rounded-full transition-colors">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+      <div className="bg-white rounded-2xl shadow-xl w-[90vw] h-[90vh] flex flex-col overflow-hidden relative">
+        <div className="flex items-center justify-between p-5 md:p-6 border-b border-slate-100 bg-slate-50 flex-none">
+          <h2 className="text-xl font-bold text-slate-800">
+            {isEdit ? (isViewMode ? 'Chi tiết Bài viết' : 'Sửa Bài viết') : 'Thêm Bài viết mới'}
+          </h2>
+          <button onClick={onClose} className="p-2 hover:bg-slate-200 rounded-lg text-slate-500 transition">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
 
-        <div className="overflow-y-auto p-6">
-          {loading ? (
-            <div className="text-slate-500 font-medium py-12 text-center">Đang tải dữ liệu bài viết...</div>
-          ) : (
-            <form id="post-form" onSubmit={handleSubmit} className="flex flex-col gap-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="flex flex-col gap-1.5 md:col-span-2">
-                  <label className="text-sm font-semibold text-slate-700">Tiêu đề bài viết *</label>
-                  <input 
-                    type="text" 
-                    name="tieu_de"
-                    value={formData.tieu_de}
-                    onChange={handleChange}
-                    placeholder="Nhập tiêu đề thật hấp dẫn..."
-                    className="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all font-medium"
-                    required
-                  />
-                </div>
+        <div className="flex-1 overflow-y-auto p-6 bg-slate-50/50">
+          <div className="max-w-5xl mx-auto">
+            {loading ? (
+              <div className="text-slate-500 font-medium py-12 text-center">Đang tải dữ liệu bài viết...</div>
+            ) : (
+              <form id="post-form" onSubmit={handleSubmit} className="flex flex-col gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="flex flex-col gap-1.5 md:col-span-2">
+                    <label className="text-sm font-medium text-slate-700">Tiêu đề bài viết *</label>
+                    <input 
+                      type="text" 
+                      name="tieu_de"
+                      value={formData.tieu_de}
+                      onChange={handleChange}
+                      placeholder="Nhập tiêu đề thật hấp dẫn..."
+                      className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                      required
+                      disabled={isViewMode}
+                    />
+                  </div>
 
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-semibold text-slate-700">Danh mục</label>
-                  <select 
-                    name="danh_muc"
-                    value={formData.danh_muc}
-                    onChange={handleChange}
-                    className="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all font-medium text-slate-700 cursor-pointer"
-                  >
-                    <option value="Blog">Blog / Tin tức</option>
-                    <option value="Khuyến mãi">Khuyến mãi</option>
-                    <option value="Chính sách">Chính sách</option>
-                    <option value="Hướng dẫn">Hướng dẫn</option>
-                  </select>
-                </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-sm font-medium text-slate-700">Danh mục</label>
+                    <select 
+                      name="danh_muc"
+                      value={formData.danh_muc}
+                      onChange={handleChange}
+                      className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                      disabled={isViewMode}
+                    >
+                      <option value="Blog">Blog / Tin tức</option>
+                      <option value="Khuyến mãi">Khuyến mãi</option>
+                      <option value="Chính sách">Chính sách</option>
+                      <option value="Hướng dẫn">Hướng dẫn</option>
+                    </select>
+                  </div>
 
-                <div className="flex flex-col gap-1.5 md:col-span-2">
-                  <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 text-center flex flex-col items-center justify-center gap-3">
-                    <svg className="w-12 h-12 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                    <p className="text-slate-600 font-medium">Sử dụng Trình soạn thảo chuyên nghiệp để viết bài, chèn hình ảnh và định dạng văn bản.</p>
+                  <div className="flex flex-col gap-1.5 md:col-span-2 mt-2">
+                    <label className="text-sm font-medium text-slate-700">Nội dung chi tiết</label>
                     <button 
                       type="button" 
                       onClick={() => setShowEditorModal(true)}
-                      className="mt-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors shadow-sm flex items-center gap-2"
+                      className="w-full px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 font-bold rounded-lg border border-slate-300 transition-colors shadow-sm text-sm"
                     >
                       Mở Trình Soạn Thảo
                     </button>
                   </div>
                 </div>
-              </div>
-            </form>
-          )}
+              </form>
+            )}
+          </div>
         </div>
         
-        <div className="p-6 border-t border-slate-100 flex justify-end gap-3 bg-slate-50/50 rounded-b-2xl mt-auto">
-          <button type="button" onClick={onClose} className="px-6 py-2.5 text-slate-600 font-bold hover:bg-slate-200 bg-slate-100 rounded-xl transition-colors">
-            Hủy bỏ
-          </button>
-          <button 
-            type="submit" 
-            form="post-form"
-            disabled={saving || loading}
-            className={`px-8 py-2.5 bg-blue-600 text-white font-bold rounded-xl shadow-md hover:bg-blue-700 hover:shadow-lg transition-all ${(saving || loading) ? 'opacity-70 cursor-not-allowed' : ''}`}
-          >
-            {saving ? 'Đang lưu...' : (isEdit ? 'Lưu Thay đổi' : 'Xuất bản Bài viết')}
-          </button>
+        <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3 shrink-0">
+          {isViewMode ? (
+            <>
+              <button type="button" onClick={onClose} className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-200 bg-slate-100 rounded-xl transition-colors">
+                Đóng
+              </button>
+              <button 
+                type="button" 
+                onClick={() => setIsViewMode(false)}
+                className="px-6 py-2.5 bg-blue-600 text-white font-bold rounded-xl shadow-md hover:bg-blue-700 transition-all"
+              >
+                Chỉnh sửa Bài viết
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={onClose} className="px-5 py-2.5 text-slate-600 font-bold hover:bg-slate-200 bg-slate-100 rounded-xl transition-colors">
+                Đóng
+              </button>
+              <button 
+                type="submit" 
+                form="post-form"
+                disabled={saving || loading}
+                className={`px-6 py-2.5 bg-blue-600 text-white font-bold rounded-xl shadow-md hover:bg-blue-700 transition-all ${(saving || loading) ? 'opacity-70 cursor-not-allowed' : ''}`}
+              >
+                {saving ? 'Đang lưu...' : (isEdit ? 'Lưu Thay đổi' : 'Xuất bản Bài viết')}
+              </button>
+            </>
+          )}
         </div>
       </div>
 

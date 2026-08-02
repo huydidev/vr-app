@@ -196,57 +196,60 @@ export default function CMSManage() {
   };
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Nội dung & Giao diện (CMS)</h1>
-          <p className="text-slate-500 mt-1 font-medium">Quản lý bài viết, banner và slider trang chủ</p>
+    <div className="max-w-6xl mx-auto relative -mt-2 md:-mt-4">
+      
+      {/* Header Area */}
+      <div className="flex flex-col md:flex-row gap-4 mb-4 md:items-center justify-between">
+        
+        {/* Tabs */}
+        <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0 no-scrollbar w-full md:w-auto">
+          <button 
+            onClick={() => setActiveTab("posts")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${activeTab === "posts" ? "bg-blue-600 text-white border-blue-600 shadow-sm" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300"}`}
+          >
+            Bài viết & Trang
+          </button>
+          <button 
+            onClick={() => setActiveTab("banner")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${activeTab === "banner" ? "bg-blue-600 text-white border-blue-600 shadow-sm" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300"}`}
+          >
+            Banner Thông báo
+          </button>
+          <button 
+            onClick={() => setActiveTab("slider")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${activeTab === "slider" ? "bg-blue-600 text-white border-blue-600 shadow-sm" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300"}`}
+          >
+            Slider Trang chủ
+          </button>
         </div>
-        {activeTab === "posts" && (
-          <button 
-            onClick={openAddModal} 
-            className="px-5 py-2.5 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 transition-all shadow-sm shadow-blue-600/20 active:scale-[0.98]"
-          >
-            + Thêm Bài viết
-          </button>
-        )}
-        {(activeTab === "banner" || activeTab === "slider") && (
-          <button 
-            onClick={handleSaveSettings} 
-            disabled={saving}
-            className={`px-6 py-2.5 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 transition-all shadow-sm shadow-blue-600/20 active:scale-[0.98] ${saving ? 'opacity-70' : ''}`}
-          >
-            {saving ? 'Đang lưu...' : 'Lưu Thay đổi'}
-          </button>
-        )}
-      </div>
 
-      <div className="flex bg-slate-100 p-1 rounded-xl w-max">
-        <button 
-          onClick={() => setActiveTab("posts")}
-          className={`px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${activeTab === "posts" ? "bg-white text-blue-700 shadow-sm border border-slate-200/60" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"}`}
-        >
-          Bài viết & Trang
-        </button>
-        <button 
-          onClick={() => setActiveTab("banner")}
-          className={`px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${activeTab === "banner" ? "bg-white text-blue-700 shadow-sm border border-slate-200/60" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"}`}
-        >
-          Banner Thông báo
-        </button>
-        <button 
-          onClick={() => setActiveTab("slider")}
-          className={`px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${activeTab === "slider" ? "bg-white text-blue-700 shadow-sm border border-slate-200/60" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"}`}
-        >
-          Slider Trang chủ
-        </button>
+        {/* Actions */}
+        <div className="flex shrink-0 w-full md:w-auto justify-end">
+          {activeTab === "posts" && (
+            <button 
+              onClick={openAddModal} 
+              className="w-full md:w-auto px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-all shadow-sm"
+            >
+              + Thêm Bài viết
+            </button>
+          )}
+          {(activeTab === "banner" || activeTab === "slider") && (
+            <button 
+              onClick={handleSaveSettings} 
+              disabled={saving}
+              className={`w-full md:w-auto px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-all shadow-sm ${saving ? 'opacity-70' : ''}`}
+            >
+              {saving ? 'Đang lưu...' : 'Lưu Thay đổi'}
+            </button>
+          )}
+        </div>
       </div>
 
       {activeTab === "posts" && (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-170px)]">
           <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+            <thead className="bg-slate-50 text-slate-600 sticky top-0 z-10 shadow-sm">
               <tr>
                 <th className="px-6 py-4 font-semibold">Mã Bài Viết</th>
                 <th className="px-6 py-4 font-semibold">Tiêu đề</th>
@@ -268,7 +271,7 @@ export default function CMSManage() {
                 </tr>
               ) : (
                 posts.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
+                  <tr key={p.id} onClick={() => openEditModal(p.id)} className="hover:bg-slate-50/50 transition-colors cursor-pointer">
                     <td className="px-6 py-4 font-mono text-slate-500">{p.id}</td>
                     <td className="px-6 py-4 font-bold text-slate-900">{p.tieu_de}</td>
                     <td className="px-6 py-4">
@@ -278,8 +281,8 @@ export default function CMSManage() {
                     </td>
                     <td className="px-6 py-4 text-slate-500">{new Date(p.thoi_gian_tao).toLocaleDateString('vi-VN')}</td>
                     <td className="px-6 py-4 text-right">
-                      <button onClick={() => openEditModal(p.id)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors mr-2 inline-block">✏️</button>
-                      <button onClick={() => handleDelete(p.id, p.tieu_de)} className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors inline-block">🗑️</button>
+                      <button onClick={(e) => { e.stopPropagation(); openEditModal(p.id); }} className="text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded transition mr-2">Chi tiết</button>
+                      <button onClick={(e) => { e.stopPropagation(); handleDelete(p.id, p.tieu_de); }} className="text-xs font-medium text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded transition">Xóa</button>
                     </td>
                   </tr>
                 ))
