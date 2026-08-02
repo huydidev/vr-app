@@ -511,11 +511,23 @@ export const getOrderStats = async (req, res) => {
     const pendingRes = await query(`SELECT COUNT(id) as pendingOrders FROM DonHang d WHERE d.trang_thai = 1 ${timeCondition}`, params);
     const pendingOrders = pendingRes[0].pendingOrders || 0;
 
+    // Lấy 5 đơn hàng mới nhất
+    const recentOrders = await query(`
+      SELECT 
+        d.id, d.tong_tien, d.trang_thai, d.thoi_gian_tao,
+        dc.nguoi_nhan
+      FROM DonHang d
+      JOIN DiaChi dc ON d.dia_chi_id = dc.id
+      ORDER BY d.thoi_gian_tao DESC
+      LIMIT 5
+    `);
+
     res.json({
       totalRevenue,
       totalProfit,
       totalOrders,
       pendingOrders,
+      recentOrders,
       chartDataTime,
       chartDataCategory
     });

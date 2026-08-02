@@ -73,52 +73,46 @@ export default function SettingsManage() {
   if (loading) return <div className="p-8 text-slate-500">Đang tải cấu hình...</div>;
 
   return (
-    <div className="p-6 md:p-8 max-w-5xl mx-auto space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Cài đặt chung</h1>
-          <p className="text-slate-500 mt-1 font-medium">Quản lý thông tin cửa hàng, vận chuyển và thanh toán</p>
+    <div className="max-w-6xl mx-auto relative -mt-2 md:-mt-4">
+      <div className="flex flex-col md:flex-row gap-4 mb-4 md:items-center justify-between">
+        <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0 no-scrollbar w-full md:w-auto">
+          <button 
+            onClick={() => setActiveTab("store")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${activeTab === "store" ? "bg-blue-600 text-white border-blue-600 shadow-sm" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300"}`}
+          >
+            Thông tin Cửa hàng
+          </button>
+          <button 
+            onClick={() => setActiveTab("shipping")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${activeTab === "shipping" ? "bg-blue-600 text-white border-blue-600 shadow-sm" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300"}`}
+          >
+            Vận chuyển
+          </button>
+          <button 
+            onClick={() => setActiveTab("payment")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${activeTab === "payment" ? "bg-blue-600 text-white border-blue-600 shadow-sm" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300"}`}
+          >
+            Thanh toán
+          </button>
         </div>
-        
+
         <button 
           onClick={handleSave}
           disabled={saving}
-          className="px-6 py-2.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all shadow-sm shadow-blue-600/20 active:scale-[0.98] disabled:opacity-70 flex items-center gap-2"
+          className="w-full md:w-auto shrink-0 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-all shadow-sm shadow-blue-600/20 active:scale-[0.98] disabled:opacity-70 flex items-center justify-center gap-2 border border-transparent"
         >
           {saving ? "Đang lưu..." : "Lưu thay đổi"}
         </button>
       </div>
 
       {message.text && (
-        <div className={`p-4 rounded-xl font-medium border ${message.type === 'success' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100'}`}>
+        <div className={`p-4 rounded-xl font-medium border mb-6 ${message.type === 'success' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100'}`}>
           {message.text}
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex space-x-1 bg-slate-100/50 p-1 rounded-xl w-fit border border-slate-200/60">
-        <button 
-          onClick={() => setActiveTab("store")}
-          className={`px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${activeTab === "store" ? "bg-white text-blue-700 shadow-sm border border-slate-200/60" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"}`}
-        >
-          Thông tin Cửa hàng
-        </button>
-        <button 
-          onClick={() => setActiveTab("shipping")}
-          className={`px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${activeTab === "shipping" ? "bg-white text-blue-700 shadow-sm border border-slate-200/60" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"}`}
-        >
-          Vận chuyển
-        </button>
-        <button 
-          onClick={() => setActiveTab("payment")}
-          className={`px-5 py-2.5 text-sm font-semibold rounded-lg transition-all ${activeTab === "payment" ? "bg-white text-blue-700 shadow-sm border border-slate-200/60" : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"}`}
-        >
-          Thanh toán
-        </button>
-      </div>
-
       {/* Tab Content */}
-      <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
+      <div className="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-slate-200">
         {activeTab === "store" && (
           <div className="space-y-6 max-w-2xl">
             <h3 className="text-lg font-bold text-slate-800 border-b pb-2">Thông tin liên hệ</h3>
