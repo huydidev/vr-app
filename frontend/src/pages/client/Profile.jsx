@@ -16,6 +16,7 @@ export default function Profile() {
   const [addresses, setAddresses] = useState([]);
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
+  const [deleteAddressId, setDeleteAddressId] = useState(null);
   const [addressForm, setAddressForm] = useState({
     nguoi_nhan: '', so_dien_thoai: '', tinh_thanh: '',
     quan_huyen: '', phuong_xa: '', so_nha_ten_duong: '', la_mac_dinh: false
@@ -159,8 +160,10 @@ export default function Profile() {
     }
   };
 
-  const handleDeleteAddress = async (id) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa địa chỉ này?')) return;
+  const handleDeleteAddress = async () => {
+    if (!deleteAddressId) return;
+    const id = deleteAddressId;
+    setDeleteAddressId(null);
     try {
       const res = await fetch(`${API_URL}/api/addresses/${id}`, {
         method: 'DELETE',
@@ -292,7 +295,7 @@ export default function Profile() {
                   className="text-xs font-medium text-blue-800 hover:underline transition-colors"
                 >Cập nhật</button>
                 {addr.la_mac_dinh !== 1 && (
-                  <button onClick={() => handleDeleteAddress(addr.id)} className="text-xs font-medium text-red-500 hover:underline transition-colors">Xóa</button>
+                  <button onClick={() => setDeleteAddressId(addr.id)} className="text-xs font-medium text-red-500 hover:underline transition-colors">Xóa</button>
                 )}
               </div>
             </div>
@@ -686,6 +689,32 @@ export default function Profile() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Xác Nhận Xóa Địa Chỉ */}
+      {deleteAddressId && (
+        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl animate-fade-in-up">
+            <div className="p-6">
+              <h3 className="text-lg font-bold text-[#1e3a8a] mb-2">Xác nhận xóa</h3>
+              <p className="text-sm text-slate-600 mb-6">Bạn có chắc chắn muốn xóa địa chỉ này? Hành động này không thể hoàn tác.</p>
+              <div className="flex gap-3 justify-end">
+                <button 
+                  onClick={() => setDeleteAddressId(null)}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg transition-colors"
+                >
+                  Hủy bỏ
+                </button>
+                <button 
+                  onClick={handleDeleteAddress}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
+                >
+                  Đồng ý xóa
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -74,16 +74,16 @@ export default function ProductTypeManage() {
 
       <div className="flex border-b border-slate-200 mb-6">
         <button
-          className={`px-6 py-3 font-medium text-sm transition-colors ${activeTab === 'categories' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}
+          className={`px-6 py-3 font-medium text-sm transition-colors ${activeTab === 'categories' ? 'border-b-2 border-blue-600 text-[#1e3a8a]' : 'text-slate-500 hover:text-slate-700'}`}
           onClick={() => setActiveTab('categories')}
         >
           Quản lý Danh mục (Không gian)
         </button>
         <button
-          className={`px-6 py-3 font-medium text-sm transition-colors ${activeTab === 'product-types' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}
+          className={`px-6 py-3 font-medium text-sm transition-colors ${activeTab === 'product-types' ? 'border-b-2 border-blue-600 text-[#1e3a8a]' : 'text-slate-500 hover:text-slate-700'}`}
           onClick={() => setActiveTab('product-types')}
         >
-          Dòng sản phẩm & Thuộc tính (Cấu trúc)
+          Dòng sản phẩm & Thuộc tính
         </button>
       </div>
 
@@ -95,7 +95,7 @@ export default function ProductTypeManage() {
           <div className="md:col-span-1 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col h-[calc(100vh-190px)]">
             <div className="p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
               <h3 className="font-bold text-slate-700">Dòng sản phẩm</h3>
-              <button onClick={() => setIsAdding(true)} className="text-blue-600 font-bold text-sm hover:bg-blue-50 px-2 py-1 rounded transition-colors">+ Thêm</button>
+              <button onClick={() => setIsAdding(true)} className="text-[#1e3a8a] font-bold text-sm hover:bg-blue-50 px-2 py-1 rounded transition-colors">+ Thêm</button>
             </div>
             
             <div className="flex-1 overflow-y-auto p-2">
@@ -111,7 +111,7 @@ export default function ProductTypeManage() {
                   />
                   <div className="flex justify-end gap-2">
                     <button onClick={() => setIsAdding(false)} className="text-xs text-slate-500 hover:text-slate-700">Huỷ</button>
-                    <button onClick={handleAddType} className="text-xs font-bold text-blue-600 hover:text-blue-800">Lưu</button>
+                    <button onClick={handleAddType} className="text-xs font-bold text-[#1e3a8a] hover:text-blue-800">Lưu</button>
                   </div>
                 </div>
               )}
@@ -119,7 +119,7 @@ export default function ProductTypeManage() {
               <ul className="space-y-1">
                 <li 
                   onClick={() => setSelectedType(null)}
-                  className={`px-3 py-2 rounded-lg cursor-pointer text-sm font-medium transition-colors ${!selectedType ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}
+                  className={`px-3 py-2 rounded-lg cursor-pointer text-sm font-medium transition-colors ${!selectedType ? 'bg-[#1e3a8a] text-white' : 'text-slate-700 hover:bg-slate-100'}`}
                 >
                   Tất cả (Dùng chung)
                 </li>
@@ -127,7 +127,7 @@ export default function ProductTypeManage() {
                   <li 
                     key={type.id} 
                     onClick={() => setSelectedType(type)}
-                    className={`px-3 py-2 rounded-lg cursor-pointer text-sm font-medium flex justify-between items-center group transition-colors ${selectedType?.id === type.id ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'}`}
+                    className={`px-3 py-2 rounded-lg cursor-pointer text-sm font-medium flex justify-between items-center group transition-colors ${selectedType?.id === type.id ? 'bg-[#1e3a8a] text-white' : 'text-slate-700 hover:bg-slate-100'}`}
                   >
                     <span>{type.ten}</span>
                     <button 
@@ -147,7 +147,7 @@ export default function ProductTypeManage() {
           <div className="p-4 border-b border-slate-100 bg-slate-50">
             <h3 className="font-bold text-slate-700 flex items-center gap-2">
               Quản lý Thuộc tính cho: 
-              <span className="text-blue-600 bg-blue-100 px-3 py-1 rounded-full text-sm">
+              <span className="text-[#1e3a8a] bg-blue-100 px-3 py-1 rounded-full text-sm">
                 {selectedType ? selectedType.ten : 'Tất cả (Dùng chung)'}
               </span>
             </h3>
@@ -290,7 +290,7 @@ function CategoryManager() {
           <h3 className="font-bold text-slate-700">Danh mục Sản phẩm</h3>
           <p className="text-xs text-slate-500 mt-1">Quản lý các không gian hoặc mục đích sử dụng (VD: Phòng khách, Phòng ngủ...)</p>
         </div>
-        <button onClick={() => setIsAdding(!isAdding)} className="bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors">
+        <button onClick={() => setIsAdding(!isAdding)} className="bg-[#1e3a8a] text-white font-bold text-sm hover:bg-blue-800 px-4 py-2 rounded-lg transition-colors">
           {isAdding ? 'Huỷ thêm' : '+ Thêm danh mục'}
         </button>
       </div>
@@ -326,7 +326,7 @@ function CategoryManager() {
                 </label>
               </div>
             </div>
-            <button onClick={handleAdd} className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 h-[42px] w-full md:w-auto mt-4 md:mt-0">
+            <button onClick={handleAdd} className="bg-[#1e3a8a] text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-800 h-[42px] w-full md:w-auto mt-4 md:mt-0">
               Lưu danh mục
             </button>
           </div>
@@ -360,7 +360,7 @@ function CategoryManager() {
                   </div>
                   <div className="flex gap-2 justify-end">
                     <button onClick={() => setEditId(null)} className="px-3 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium">Hủy</button>
-                    <button onClick={handleUpdate} className="px-3 py-1 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium">Lưu</button>
+                    <button onClick={handleUpdate} className="px-3 py-1 text-xs bg-[#1e3a8a] hover:bg-blue-800 text-white rounded-lg font-medium">Lưu</button>
                   </div>
                 </div>
               ) : (
@@ -493,7 +493,7 @@ function AttributeManager({ loai, label, danh_muc_ten }) {
           {label} 
           <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">{options.length}</span>
         </h4>
-        <button onClick={() => setIsAdding(!isAdding)} className="text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors">
+        <button onClick={() => setIsAdding(!isAdding)} className="text-sm font-bold text-[#1e3a8a] hover:text-blue-800 transition-colors">
           {isAdding ? 'Huỷ' : '+ Thêm'}
         </button>
       </div>
@@ -514,7 +514,7 @@ function AttributeManager({ loai, label, danh_muc_ten }) {
             placeholder="Giá trị (tuỳ chọn)" 
             className="col-span-2 md:col-span-1 text-sm border-slate-300 rounded px-2 py-1.5 focus:border-blue-500 outline-none"
           />
-          <button onClick={handleAdd} className="col-span-2 bg-blue-600 text-white font-bold py-1.5 rounded hover:bg-blue-700 transition-colors">
+          <button onClick={handleAdd} className="col-span-2 bg-[#1e3a8a] text-white font-bold py-1.5 rounded hover:bg-blue-800 transition-colors">
             Lưu
           </button>
         </div>

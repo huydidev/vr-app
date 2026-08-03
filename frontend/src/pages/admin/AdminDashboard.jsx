@@ -77,7 +77,7 @@ export default function AdminDashboard() {
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
           <h2 className="text-lg font-bold text-slate-800">Đơn hàng mới nhất</h2>
-          <Link to="/admin/orders" className="text-sm font-medium text-blue-600 hover:underline">Xem tất cả</Link>
+          <Link to="/admin/orders" className="text-sm font-medium text-[#1e3a8a] hover:underline">Xem tất cả</Link>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">

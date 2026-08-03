@@ -92,9 +92,10 @@ export default function OrderHistory() {
                   {order.items?.map((item) => (
                     <div key={item.san_pham_id} className="flex gap-4">
                       <img 
-                        src={item.hinh_anh_url} 
+                        src={item.hinh_anh_url ? (item.hinh_anh_url.startsWith('/uploads') ? `${API_URL}${item.hinh_anh_url}` : item.hinh_anh_url) : '/placeholder.png'} 
                         alt={item.ten} 
                         className="w-20 h-20 object-cover rounded-lg bg-slate-100 border border-slate-200"
+                        onError={(e) => { e.target.src = '/placeholder.png'; e.target.onerror = null; }}
                       />
                       <div className="flex-1">
                         <h4 className="font-bold text-slate-800 line-clamp-2">{item.ten}</h4>

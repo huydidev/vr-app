@@ -142,7 +142,7 @@ export default function OrderManage() {
               onClick={() => setStatusFilter(tab.value)}
               className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${
                 statusFilter === tab.value 
-                  ? 'bg-blue-600 text-white border-blue-600 shadow-sm' 
+                  ? 'bg-[#1e3a8a] text-white border-[#1e3a8a] shadow-sm' 
                   : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
               }`}
             >
@@ -221,7 +221,7 @@ export default function OrderManage() {
                     <td className="px-4 py-3 text-right">
                       <button 
                         onClick={() => openOrderDetail(o.id)}
-                        className="text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded transition"
+                        className="text-xs font-medium text-[#1e3a8a] hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded transition"
                       >
                         Xem
                       </button>
@@ -240,7 +240,7 @@ export default function OrderManage() {
           <div className="bg-white rounded-2xl shadow-xl w-[90vw] h-[90vh] overflow-hidden flex flex-col">
             <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
               <h2 className="text-lg font-bold text-slate-800">
-                Chi tiết Đơn hàng <span className="font-mono text-blue-600">#{selectedOrder.split('-')[0].toUpperCase()}</span>
+                Chi tiết Đơn hàng <span className="font-mono text-[#1e3a8a]">#{selectedOrder.split('-')[0].toUpperCase()}</span>
               </h2>
               <button 
                 onClick={() => { setSelectedOrder(null); setOrderDetail(null); }}
@@ -262,10 +262,10 @@ export default function OrderManage() {
                       {orderDetail.items?.map((item, idx) => (
                         <div key={idx} className="flex gap-4 items-center bg-slate-50 p-3 rounded-lg border border-slate-100">
                           <img 
-                            src={item.hinh_anh_url || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="%23e2e8f0"/></svg>'} 
+                            src={item.hinh_anh_url ? (item.hinh_anh_url.startsWith('/uploads') ? `${API_URL}${item.hinh_anh_url}` : item.hinh_anh_url) : 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="%23e2e8f0"/></svg>'} 
                             alt={item.ten}
                             className="w-16 h-16 object-cover rounded bg-white border border-slate-100"
-                            onError={(e) => { e.target.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="%23e2e8f0"/></svg>'; }}
+                            onError={(e) => { e.target.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="%23e2e8f0"/></svg>'; e.target.onerror = null; }}
                           />
                           <div className="flex-1">
                             <p className="font-medium text-slate-900 line-clamp-1">{item.ten}</p>
@@ -326,7 +326,7 @@ export default function OrderManage() {
                         </div>
                         <div className="flex justify-between items-center pt-3 border-t border-slate-200 mt-2">
                           <span className="font-bold text-slate-700">Tổng cộng:</span>
-                          <span className="text-lg font-bold text-blue-600">{orderDetail.tong_tien.toLocaleString('vi-VN')} ₫</span>
+                          <span className="text-lg font-bold text-[#1e3a8a]">{orderDetail.tong_tien.toLocaleString('vi-VN')} ₫</span>
                         </div>
                       </div>
                     </div>

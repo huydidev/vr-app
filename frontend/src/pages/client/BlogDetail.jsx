@@ -48,12 +48,6 @@ export default function BlogDetail() {
           {post.tieu_de}
         </h1>
 
-        {post.hinh_anh_url && (
-          <div className="rounded-2xl overflow-hidden shadow-sm my-8">
-            <img src={post.hinh_anh_url} alt={post.tieu_de} className="w-full object-cover max-h-[500px]" />
-          </div>
-        )}
-
         <div className="prose prose-slate prose-lg max-w-none prose-headings:font-bold prose-a:text-blue-600 hover:prose-a:text-blue-700">
           {/* Tạm thời render plain text vì CSDL chưa có HTML editor, nhưng sẽ support sẵn layout */}
           {post.noi_dung ? (

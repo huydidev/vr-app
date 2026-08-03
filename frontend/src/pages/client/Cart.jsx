@@ -127,7 +127,7 @@ export default function Cart() {
         <div className="text-center py-16 bg-white rounded-sm border border-gray-200 shadow-sm">
           <img src="https://deo.shopeemobile.com/shopee/shopee-pcmall-live-sg/9bdd8040b334d31946f49e36beaf32db.png" alt="Giỏ hàng trống" className="w-32 mx-auto mb-4 opacity-70" />
           <p className="text-slate-500 mb-6 font-medium">Giỏ hàng của bạn còn trống</p>
-          <Link to="/san-pham" className="bg-red-600 hover:bg-red-700 text-white px-10 py-2.5 rounded-sm font-medium transition-colors">
+          <Link to="/san-pham" className="bg-[#1e3a8a] hover:bg-[#172554] text-white px-10 py-2.5 rounded-sm font-medium transition-colors">
             MUA NGAY
           </Link>
         </div>
@@ -136,7 +136,7 @@ export default function Cart() {
           {/* Header Bảng */}
           <div className="bg-white rounded-sm shadow-sm border border-slate-200 p-4 mb-4 hidden md:flex items-center text-sm font-medium text-slate-500">
             <div className="flex items-center px-4 w-12">
-              <input type="checkbox" className="w-4 h-4 cursor-pointer accent-red-600" checked={items.length > 0 && selectedItems.length === items.length} onChange={handleSelectAll} />
+              <input type="checkbox" className="w-4 h-4 cursor-pointer accent-[#1e3a8a]" checked={items.length > 0 && selectedItems.length === items.length} onChange={handleSelectAll} />
             </div>
             <div className="flex-1 text-slate-800 text-base">Sản Phẩm</div>
             <div className="w-32 text-center">Đơn Giá</div>
@@ -152,7 +152,7 @@ export default function Cart() {
                 <div className="flex items-center px-0 md:px-4">
                   <input 
                     type="checkbox" 
-                    className="w-4 h-4 cursor-pointer accent-red-600"
+                    className="w-4 h-4 cursor-pointer accent-[#1e3a8a]"
                     checked={selectedItems.includes(item.cart_item_id)}
                     onChange={() => handleSelectItem(item.cart_item_id)}
                   />
@@ -166,7 +166,7 @@ export default function Cart() {
                     />
                   </Link>
                   <div className="flex flex-col justify-center">
-                    <Link to={`/product/${item.id}`} className="text-slate-800 hover:text-red-600 transition-colors line-clamp-2">
+                    <Link to={`/product/${item.id}`} className="text-slate-800 hover:text-[#1e3a8a] transition-colors line-clamp-2">
                       {item.ten}
                     </Link>
                     <p className="text-sm text-slate-500 mt-1">{item.danh_muc}</p>
@@ -180,7 +180,7 @@ export default function Cart() {
                 
                 {/* Responsive details */}
                 <div className="flex items-center justify-between md:hidden mt-2">
-                  <div className="text-red-600 font-medium">{(item.gia * item.so_luong).toLocaleString('vi-VN')} đ</div>
+                  <div className="text-[#1e3a8a] font-medium">{(item.gia * item.so_luong).toLocaleString('vi-VN')} đ</div>
                   <div className="flex items-center gap-1 border border-slate-200 rounded-sm p-0.5">
                     <button onClick={() => updateQuantity(item.cart_item_id, item.so_luong - 1)} className="w-7 h-7 flex items-center justify-center text-slate-600 bg-white hover:bg-slate-50 border-r border-slate-200">-</button>
                     <span className="w-10 text-center text-sm font-medium">{item.so_luong}</span>
@@ -205,14 +205,14 @@ export default function Cart() {
                     <button onClick={() => updateQuantity(item.cart_item_id, item.so_luong + 1)} className="w-8 h-8 flex items-center justify-center text-slate-600 bg-white hover:bg-slate-50 border-l border-slate-300 transition-colors">+</button>
                   </div>
                 </div>
-                <div className="w-32 text-center font-medium text-red-600 hidden md:block">
+                <div className="w-32 text-center font-medium text-blue-600 hidden md:block">
                   {(item.gia * item.so_luong).toLocaleString('vi-VN')} đ
                 </div>
                 <div className="w-24 text-center hidden md:block">
-                  <button onClick={() => removeItem(item.cart_item_id)} className="text-slate-800 hover:text-red-600 transition-colors text-sm font-medium">Xóa</button>
+                  <button onClick={() => removeItem(item.cart_item_id)} className="text-slate-800 hover:text-blue-600 transition-colors text-sm font-medium">Xóa</button>
                 </div>
                 <div className="md:hidden text-right">
-                  <button onClick={() => removeItem(item.cart_item_id)} className="text-slate-500 hover:text-red-600 text-sm">Xóa</button>
+                  <button onClick={() => removeItem(item.cart_item_id)} className="text-slate-500 hover:text-blue-600 text-sm">Xóa</button>
                 </div>
               </div>
             ))}
@@ -221,15 +221,15 @@ export default function Cart() {
           {/* Sticky Footer */}
           <div className="sticky bottom-0 bg-white rounded-sm shadow-[0_-4px_10px_rgba(0,0,0,0.05)] border border-slate-200 p-4 md:p-6 flex flex-col md:flex-row justify-between items-center z-40 gap-4">
             <div className="flex items-center gap-4 w-full md:w-auto mb-4 md:mb-0">
-              <input type="checkbox" className="w-4 h-4 cursor-pointer accent-red-600" checked={items.length > 0 && selectedItems.length === items.length} onChange={handleSelectAll} id="selectAllFooter" />
+              <input type="checkbox" className="w-4 h-4 cursor-pointer accent-[#1e3a8a]" checked={items.length > 0 && selectedItems.length === items.length} onChange={handleSelectAll} id="selectAllFooter" />
               <label htmlFor="selectAllFooter" className="cursor-pointer text-slate-800">Chọn Tất Cả ({items.length})</label>
             </div>
             
             <div className="flex flex-col md:flex-row items-end md:items-center gap-2 md:gap-6 w-full md:w-auto">
               <div className="text-slate-800 text-base">
-                Tổng thanh toán ({selectedItems.length} Sản phẩm): <span className="text-2xl md:text-3xl text-red-600 font-medium ml-2">{selectedTotal.toLocaleString('vi-VN')} đ</span>
+                Tổng thanh toán ({selectedItems.length} Sản phẩm): <span className="text-2xl md:text-3xl text-blue-600 font-medium ml-2">{selectedTotal.toLocaleString('vi-VN')} đ</span>
               </div>
-              <button onClick={handleCheckout} className="bg-red-600 hover:bg-red-700 text-white px-10 py-3 rounded-sm font-medium transition-colors w-full md:w-auto text-center text-lg disabled:bg-slate-300" disabled={selectedItems.length === 0}>
+              <button onClick={handleCheckout} className="bg-blue-600 hover:bg-blue-700 text-white px-10 py-3 rounded-sm font-medium transition-colors w-full md:w-auto text-center text-lg disabled:bg-slate-300" disabled={selectedItems.length === 0}>
                 Mua Hàng
               </button>
             </div>

@@ -265,13 +265,13 @@ export default function PromotionManage() {
     <div className="max-w-6xl mx-auto relative -mt-2 md:-mt-4">
       <div className="flex flex-col md:flex-row gap-4 mb-4 md:items-center justify-between">
         <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0 no-scrollbar w-full md:w-auto">
-          <button onClick={() => setFilterStatus('ALL')} className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${filterStatus === 'ALL' ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'}`}>
+          <button onClick={() => setFilterStatus('ALL')} className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${filterStatus === 'ALL' ? 'bg-[#1e3a8a] text-white border-[#1e3a8a] shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'}`}>
             Tất cả <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${filterStatus === 'ALL' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'}`}>{counts.all}</span>
           </button>
-          <button onClick={() => setFilterStatus('ACTIVE')} className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${filterStatus === 'ACTIVE' ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'}`}>
+          <button onClick={() => setFilterStatus('ACTIVE')} className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${filterStatus === 'ACTIVE' ? 'bg-[#1e3a8a] text-white border-[#1e3a8a] shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'}`}>
             Đang hoạt động <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${filterStatus === 'ACTIVE' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'}`}>{counts.active}</span>
           </button>
-          <button onClick={() => setFilterStatus('INACTIVE')} className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${filterStatus === 'INACTIVE' ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'}`}>
+          <button onClick={() => setFilterStatus('INACTIVE')} className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${filterStatus === 'INACTIVE' ? 'bg-[#1e3a8a] text-white border-[#1e3a8a] shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'}`}>
             Hết hạn <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${filterStatus === 'INACTIVE' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'}`}>{counts.inactive}</span>
           </button>
         </div>
@@ -295,10 +295,9 @@ export default function PromotionManage() {
                 setFormData({ id: '', ma_code: '', giam_gia: '', ngay_bat_dau: '', ngay_het_han: '', ap_dung_cho_danh_muc: '', noi_dung: '', so_luong: '', giam_toi_da: '', kieu_khuyen_mai: 'CODE', dieu_kien_don_hang: '', dieu_kien_san_pham: '', hinh_anh_url: '', vi_tri_hinh_anh: 'top' });
                 setShowForm(true);
               }}
-              className="px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg hover:bg-blue-700 transition-all shadow-sm shrink-0 flex items-center gap-2"
+              className="w-full md:w-auto px-5 py-2.5 bg-[#1e3a8a] text-white text-sm font-medium rounded-lg hover:bg-blue-900 transition-all shadow-sm"
             >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-              Thêm Khuyến mãi
+              + Thêm Khuyến mãi
             </button>
           )}
         </div>
@@ -308,7 +307,7 @@ export default function PromotionManage() {
         <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4">
           <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-xl border border-slate-200 w-[90vw] h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
-              <h2 className="text-xl font-bold text-slate-800">{formData.id ? 'Sửa Khuyến Mãi' : 'Thêm Khuyến Mãi Mới'}</h2>
+              <h2 className="text-xl font-bold text-[#1e3a8a] uppercase tracking-wide">{formData.id ? 'Sửa Khuyến Mãi' : 'Thêm Khuyến Mãi Mới'}</h2>
               <button 
                 type="button"
                 onClick={() => setShowForm(false)}
@@ -391,16 +390,15 @@ export default function PromotionManage() {
                   <button 
                     type="button" 
                     onClick={() => setShowEditorModal(true)}
-                    className="w-full px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 font-bold rounded-lg border border-slate-300 transition-colors shadow-sm text-sm"
+                    className="w-full px-4 py-2.5 bg-[#1e3a8a] hover:bg-blue-800 text-white font-bold rounded-lg transition-colors shadow-sm text-sm"
                   >
-                    Mở Trình Soạn Thảo Bài Viết / Quảng Cáo
+                    Mở Trình Soạn Thảo
                   </button>
                 </div>
               </div>
             </div>
-            <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3 shrink-0">
-              <button type="button" onClick={() => setShowForm(false)} className="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium rounded-xl transition-colors">Hủy</button>
-              <button type="submit" disabled={saving} className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-colors">{saving ? 'Đang lưu...' : 'Lưu lại'}</button>
+            <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end shrink-0">
+              <button type="submit" disabled={saving} className="px-6 py-2.5 bg-[#1e3a8a] hover:bg-blue-800 text-white font-bold rounded-lg shadow-sm transition-colors uppercase tracking-wide text-sm">{saving ? 'ĐANG LƯU...' : 'LƯU THAY ĐỔI'}</button>
             </div>
           </form>
         </div>,
@@ -411,14 +409,13 @@ export default function PromotionManage() {
         <div className="fixed inset-0 bg-slate-50 z-[99999] flex flex-col animate-in fade-in duration-200">
           {/* Header Modal */}
           <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shrink-0 shadow-sm z-10">
-            <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-              <svg className="w-6 h-6 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+            <h2 className="text-xl font-bold text-[#1e3a8a] flex items-center gap-2 uppercase tracking-wide">
+              <svg className="w-6 h-6 text-[#1e3a8a]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
               Soạn thảo Bài viết Khuyến mãi
             </h2>
             <button 
-              type="button" 
-              onClick={() => setShowEditorModal(false)}
-              className="px-8 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors shadow-sm"
+              onClick={() => setShowEditorModal(false)} 
+              className="px-6 py-2.5 bg-[#1e3a8a] hover:bg-blue-800 text-white font-bold rounded-xl transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 flex items-center gap-2"
             >
               Lưu & Đóng
             </button>
@@ -469,7 +466,7 @@ export default function PromotionManage() {
                           {!p.ap_dung_cho_danh_muc ? (
                             <span className="px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">AUTO SALE</span>
                           ) : (
-                            <span className="font-bold text-blue-600 underline underline-offset-2">{p.ma_code}</span>
+                            <span className="font-bold text-[#1e3a8a] underline underline-offset-2">{p.ma_code}</span>
                           )}
                         </button>
                       </td>
@@ -493,8 +490,8 @@ export default function PromotionManage() {
                         )}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button onClick={() => handleEdit(p)} className="px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-50 rounded transition-colors mr-2">Sửa</button>
-                        <button onClick={() => handleDelete(p.id, p.ma_code)} className="px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 rounded transition-colors">Xóa</button>
+                        <button onClick={() => handleEdit(p)} className="px-3 py-1.5 text-xs font-medium text-[#1e3a8a] hover:text-white bg-blue-50 hover:bg-[#1e3a8a] rounded transition mr-2">Sửa</button>
+                        <button onClick={() => handleDelete(p.id, p.ma_code)} className="px-3 py-1.5 text-xs font-medium text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 rounded transition">Xóa</button>
                       </td>
                     </tr>
                   )
@@ -539,7 +536,7 @@ export default function PromotionManage() {
                         <span className="text-emerald-600 font-bold bg-emerald-50 px-2.5 py-0.5 rounded text-xs border border-emerald-100 uppercase tracking-wide">Đang hoạt động</span>
                       )}
                     </h3>
-                    <p className="text-slate-600">Giảm <span className="font-bold text-blue-600 text-lg">{viewPromotion.giam_gia}%</span> {viewPromotion.giam_toi_da > 0 ? <span className="text-slate-500">(Tối đa {viewPromotion.giam_toi_da.toLocaleString('vi-VN')}đ)</span> : ''}</p>
+                    <p className="text-slate-600">Giảm <span className="font-bold text-[#1e3a8a] text-lg">{viewPromotion.giam_gia}%</span> {viewPromotion.giam_toi_da > 0 ? <span className="text-slate-500">(Tối đa {viewPromotion.giam_toi_da.toLocaleString('vi-VN')}đ)</span> : ''}</p>
                   </div>
                   <div className="flex flex-col md:items-end gap-2 shrink-0">
                     <div className="text-sm font-medium text-slate-600 whitespace-nowrap">
@@ -553,7 +550,7 @@ export default function PromotionManage() {
                         setViewPromotion(null);
                         handleEdit(p);
                       }} 
-                      className="px-3 py-1.5 bg-blue-50 text-blue-700 font-bold rounded-lg hover:bg-blue-100 transition-colors text-xs inline-flex items-center justify-center border border-blue-200"
+                      className="px-3 py-1.5 bg-blue-50 text-[#1e3a8a] hover:text-white font-medium rounded-lg hover:bg-[#1e3a8a] transition-colors text-xs inline-flex items-center justify-center border border-blue-100"
                     >
                       Chỉnh sửa Khuyến mãi
                     </button>

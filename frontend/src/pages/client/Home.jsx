@@ -321,19 +321,24 @@ export default function Home() {
                 <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
                 <div className="absolute top-10 right-10 w-24 h-24 bg-blue-400/20 rounded-full blur-xl pointer-events-none"></div>
                 
-                <span className="bg-yellow-400 text-[#1e3a8a] px-3 py-1.5 rounded text-xs font-black tracking-wider relative z-10 shadow-sm border border-yellow-300">MÃ: {promo.ma_code}</span>
-                
-                <div className="relative z-10 mt-2">
-                  <h3 className="font-extrabold text-xl text-white leading-snug mb-2 group-hover:text-yellow-300 transition-colors drop-shadow-sm">{promo.ten_chuong_trinh}</h3>
-                  <p className="text-sm text-blue-100/90 line-clamp-2">{promo.mo_ta}</p>
+                <div className="relative z-10 mb-2 flex-1 w-full">
+                  <h3 className="font-extrabold text-xl text-white leading-snug line-clamp-2 drop-shadow-sm mb-2" title={`Ưu đãi mã ${promo.ma_code}`}>Ưu đãi mã: {promo.ma_code}</h3>
+                  <p className="text-sm text-white/90 line-clamp-2 leading-relaxed">
+                    {promo.ap_dung_cho_danh_muc ? `Áp dụng cho ${promo.ap_dung_cho_danh_muc}. ` : 'Áp dụng cho toàn bộ sản phẩm. '}
+                    {promo.dieu_kien_don_hang > 0 && `Đơn tối thiểu ${promo.dieu_kien_don_hang.toLocaleString('vi-VN')}₫.`}
+                  </p>
                 </div>
                 
-                {promo.phan_tram_giam && (
-                  <div className="mt-auto relative z-10 w-full pt-4 border-t border-blue-400/30 flex justify-between items-end">
-                    <span className="text-sm text-blue-200 font-medium uppercase tracking-wider mb-1">Mức giảm</span>
-                    <span className="text-3xl font-black text-yellow-400 drop-shadow-md">-{promo.phan_tram_giam}%</span>
-                  </div>
-                )}
+                <div className="mt-auto relative z-10 w-full border-t border-white/20 pt-4 mt-2 flex justify-between items-center">
+                  <span className="text-base font-black text-[#1e3a8a] tracking-wider bg-white px-4 py-2 rounded-lg shadow-sm">
+                    MÃ: {promo.ma_code}
+                  </span>
+                  {promo.giam_gia && (
+                    <span className="text-5xl font-black text-white drop-shadow-md">
+                      -{promo.giam_gia}%
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
           </div>

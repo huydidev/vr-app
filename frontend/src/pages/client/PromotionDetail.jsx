@@ -36,8 +36,8 @@ export default function PromotionDetail() {
     fetchData();
   }, [id, navigate]);
 
-  if (loading) return <div className="p-12 text-center text-slate-500">Đang tải chi tiết...</div>;
-  if (!promo) return <div className="p-12 text-center text-slate-500">Không tìm thấy khuyến mãi</div>;
+  if (loading) return <div className="p-12 text-center text-slate-700">Đang tải chi tiết...</div>;
+  if (!promo) return <div className="p-12 text-center text-slate-700">Không tìm thấy khuyến mãi</div>;
 
   return (
     <div className="max-w-4xl mx-auto px-4 md:px-8 pt-0 pb-8">
@@ -51,7 +51,7 @@ export default function PromotionDetail() {
           <span className="px-3 py-1 bg-amber-100 text-amber-800 text-xs font-bold rounded-full">
             Giảm {promo.giam_gia}%
           </span>
-          <span className="text-slate-500 text-sm font-medium">
+          <span className="text-slate-700 text-sm font-medium">
             {promo.ngay_bat_dau ? `Từ: ${new Date(promo.ngay_bat_dau).toLocaleDateString('vi-VN')}` : 'Từ: Hôm nay'} - {promo.ngay_het_han ? `Đến: ${new Date(promo.ngay_het_han).toLocaleDateString('vi-VN')}` : 'Không thời hạn'}
           </span>
         </div>
@@ -64,7 +64,7 @@ export default function PromotionDetail() {
           {promo.noi_dung ? (
             <div dangerouslySetInnerHTML={{ __html: promo.noi_dung.replace(/src="\/uploads\//g, `src="${API_URL}/uploads/`) }}></div>
           ) : (
-            <p className="text-slate-500 italic">Đang cập nhật nội dung chi tiết...</p>
+            <p className="text-slate-700 italic">Đang cập nhật nội dung chi tiết...</p>
           )}
         </div>
 
@@ -88,7 +88,7 @@ export default function PromotionDetail() {
                     <div className="w-full h-full bg-gray-200 animate-pulse"></div>
                   )}
                   {product.phan_tram_giam_gia && (
-                    <span className="absolute top-2 right-2 px-1.5 py-0.5 bg-red-600 text-white text-[10px] font-bold uppercase rounded shadow-sm">
+                    <span className="absolute top-2 right-2 px-1.5 py-0.5 bg-blue-600 text-white text-[10px] font-bold uppercase rounded shadow-sm">
                       SALE {product.phan_tram_giam_gia}%
                     </span>
                   )}

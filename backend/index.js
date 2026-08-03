@@ -172,22 +172,64 @@ execute(`
   });
 }).catch(console.error);
 
-// Recreate LichSuGia for both gia_nhap and gia_ban
-execute(`DROP TABLE IF EXISTS LichSuGia`).then(() => {
-  return execute(`
-    CREATE TABLE LichSuGia (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      san_pham_id TEXT NOT NULL,
-      gia_nhap_cu INTEGER DEFAULT 0,
-      gia_nhap_moi INTEGER DEFAULT 0,
-      gia_ban_cu INTEGER NOT NULL,
-      gia_ban_moi INTEGER NOT NULL,
-      nguoi_doi TEXT,
-      thoi_gian DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY(san_pham_id) REFERENCES SanPham(id) ON DELETE CASCADE
-    )
-  `);
-}).then(() => console.log('Đã tạo mới bảng LichSuGia (bao gồm giá nhập và giá bán)')).catch(console.error);
+// Recreate LichSuGia for both gia_nhap and gia_ban if not exists
+execute(`
+  CREATE TABLE IF NOT EXISTS LichSuGia (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    san_pham_id TEXT NOT NULL,
+    gia_nhap_cu INTEGER DEFAULT 0,
+    gia_nhap_moi INTEGER DEFAULT 0,
+    gia_ban_cu INTEGER NOT NULL,
+    gia_ban_moi INTEGER NOT NULL,
+    nguoi_doi TEXT,
+    thoi_gian DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(san_pham_id) REFERENCES SanPham(id) ON DELETE CASCADE
+  )
+`).then(() => console.log('Đã kiểm tra/tạo bảng LichSuGia (bao gồm giá nhập và giá bán)')).catch(console.error);
+
+execute(`
+  CREATE TABLE IF NOT EXISTS LichSuNhapHang (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    san_pham_id TEXT NOT NULL,
+    phan_loai_ten TEXT,
+    so_luong_nhap INTEGER NOT NULL,
+    so_luong_con_lai INTEGER NOT NULL DEFAULT 0,
+    gia_nhap INTEGER NOT NULL DEFAULT 0,
+    nguoi_nhap TEXT,
+    thoi_gian DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(san_pham_id) REFERENCES SanPham(id) ON DELETE CASCADE
+  )
+`).then(() => {
+  console.log('Đã tự động tạo bảng LichSuNhapHang');
+  
+  execute("ALTER TABLE LichSuNhapHang ADD COLUMN so_luong_con_lai INTEGER NOT NULL DEFAULT 0")
+    .then(() => {
+      console.log('Đã tự động thêm cột so_luong_con_lai vào bảng LichSuNhapHang');
+      return execute("UPDATE LichSuNhapHang SET so_luong_con_lai = so_luong_nhap WHERE so_luong_con_lai = 0");
+    })
+    .catch((err) => {
+      if (err.message && !err.message.includes('duplicate column name')) {
+        console.log('Lưu ý auto-migration so_luong_con_lai LichSuNhapHang:', err.message);
+      }
+    });
+
+  execute("ALTER TABLE LichSuNhapHang ADD COLUMN gia_nhap INTEGER NOT NULL DEFAULT 0")
+    .then(() => console.log('Đã tự động thêm cột gia_nhap vào bảng LichSuNhapHang'))
+    .catch((err) => {
+      if (err.message && !err.message.includes('duplicate column name')) {
+        console.log('Lưu ý auto-migration gia_nhap LichSuNhapHang:', err.message);
+      }
+    });
+
+}).catch(console.error);
+
+execute("ALTER TABLE LichSuGia ADD COLUMN phan_loai_ten TEXT")
+  .then(() => console.log('Đã tự động thêm cột phan_loai_ten vào bảng LichSuGia'))
+  .catch((err) => {
+    if (err.message && !err.message.includes('duplicate column name')) {
+      console.log('Lưu ý auto-migration phan_loai_ten LichSuGia:', err.message);
+    }
+  });
 
 execute(`
   CREATE TABLE IF NOT EXISTS BaiViet (

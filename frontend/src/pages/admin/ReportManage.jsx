@@ -84,7 +84,7 @@ export default function ReportManage() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
               <p className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Doanh thu</p>
-              <p className="text-2xl font-extrabold text-blue-600 mt-2">{stats.totalRevenue.toLocaleString('vi-VN')} đ</p>
+              <p className="text-2xl font-extrabold text-[#1e3a8a] mt-2">{stats.totalRevenue.toLocaleString('vi-VN')} đ</p>
             </div>
             <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
               <p className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Lợi nhuận</p>
@@ -92,7 +92,7 @@ export default function ReportManage() {
             </div>
             <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
               <p className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Đơn hàng</p>
-              <p className="text-2xl font-extrabold text-indigo-600 mt-2">{stats.totalOrders}</p>
+              <p className="text-2xl font-extrabold text-[#1e3a8a] mt-2">{stats.totalOrders}</p>
             </div>
             <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
               <p className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Khách hàng</p>

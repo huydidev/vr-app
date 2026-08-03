@@ -478,7 +478,7 @@ export default function CMSManage() {
                       <div className="flex items-center gap-2 shrink-0">
                         <button 
                           onClick={() => toggleSet(set.id)}
-                          className="px-4 py-2 text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors flex items-center gap-2"
+                          className="px-4 py-2 text-sm font-medium text-[#1e3a8a] bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors flex items-center gap-2"
                         >
                           {expandedSets.includes(set.id) ? (
                             <>Thu gọn <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" /></svg></>

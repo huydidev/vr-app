@@ -74,7 +74,7 @@ export default function ArBanner() {
         )}
         <div className="flex flex-col">
           <h3 className="font-bold text-gray-900 text-sm line-clamp-1">{product.ten}</h3>
-          <p className="text-red-600 font-bold mt-0.5">{product.gia.toLocaleString("vi-VN")} ₫</p>
+          <p className="text-blue-600 font-bold mt-0.5">{product.gia.toLocaleString("vi-VN")} ₫</p>
         </div>
       </div>
 

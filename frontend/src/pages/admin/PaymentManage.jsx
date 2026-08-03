@@ -128,7 +128,7 @@ export default function PaymentManage() {
               onClick={() => setStatusFilter(tab.value)}
               className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-2 border ${
                 statusFilter === tab.value 
-                  ? 'bg-blue-600 text-white border-blue-600 shadow-sm' 
+                  ? 'bg-[#1e3a8a] text-white border-[#1e3a8a] shadow-sm' 
                   : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
               }`}
             >
@@ -200,7 +200,7 @@ export default function PaymentManage() {
                     <td className="px-4 py-3 text-right">
                       <button 
                         onClick={(e) => { e.stopPropagation(); openOrderDetail(p.id); }}
-                        className="text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded transition"
+                        className="text-xs font-medium text-[#1e3a8a] hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded transition"
                       >
                         Xem
                       </button>
@@ -219,7 +219,7 @@ export default function PaymentManage() {
           <div className="bg-white rounded-2xl shadow-xl w-[90vw] h-[90vh] overflow-hidden flex flex-col">
             <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
               <h2 className="text-lg font-bold text-slate-800">
-                Chi tiết Giao dịch <span className="font-mono text-blue-600">#{selectedOrder.split('-')[0].toUpperCase()}</span>
+                Chi tiết Giao dịch <span className="font-mono text-[#1e3a8a]">#{selectedOrder.split('-')[0].toUpperCase()}</span>
               </h2>
               <button 
                 onClick={() => { setSelectedOrder(null); setOrderDetail(null); }}
@@ -306,7 +306,7 @@ export default function PaymentManage() {
                         </div>
                         <div className="flex justify-between items-center pt-3 border-t border-slate-200 mt-2">
                           <span className="font-bold text-slate-700">Tổng cộng:</span>
-                          <span className="text-lg font-bold text-blue-600">{orderDetail.tong_tien.toLocaleString('vi-VN')} ₫</span>
+                          <span className="text-lg font-bold text-[#1e3a8a]">{orderDetail.tong_tien.toLocaleString('vi-VN')} ₫</span>
                         </div>
                       </div>
                     </div>

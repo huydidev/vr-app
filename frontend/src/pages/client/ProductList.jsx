@@ -446,7 +446,7 @@ export default function ProductList() {
           <div className="absolute bottom-0 left-0 right-0 p-4 bg-white border-t border-gray-200 flex gap-4 shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.1)] pb-8 z-10">
             <button 
               onClick={() => {setActiveCategory('Tất cả'); setActiveLoaiSP('Tất cả'); setPriceRange('all');}} 
-              className="flex-1 py-3.5 text-red-600 bg-white border border-red-500 rounded-lg font-bold text-base hover:bg-red-50 transition-colors"
+              className="flex-1 py-3.5 text-blue-600 bg-white border border-blue-500 rounded-lg font-bold text-base hover:bg-red-50 transition-colors"
             >
               Bỏ chọn
             </button>

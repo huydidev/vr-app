@@ -36,7 +36,7 @@ export const createOrder = async (req, res) => {
     // Kiểm tra xem giỏ có sản phẩm được chọn không
     const placeholders = selected_items.map(() => '?').join(',');
     const cartItems = await query(`
-      SELECT c.*, s.gia as gia_ban, s.danh_muc 
+      SELECT c.*, s.gia as base_gia_ban, s.gia_nhap as base_gia_nhap, s.ton_kho as base_ton_kho, s.ds_phan_loai, s.danh_muc 
       FROM ChiTietGioHang c
       JOIN SanPham s ON c.san_pham_id = s.id
       WHERE c.gio_hang_id = ? AND c.id IN (${placeholders})
@@ -44,6 +44,31 @@ export const createOrder = async (req, res) => {
 
     if (cartItems.length === 0) {
       return res.status(400).json({ message: 'Không tìm thấy sản phẩm hợp lệ để thanh toán' });
+    }
+
+    // Tính toán lại gia_ban chính xác cho từng item dựa vào phan_loai
+    for (let item of cartItems) {
+      item.gia_ban = item.base_gia_ban;
+      item.gia_nhap = item.base_gia_nhap || 0;
+      if (item.phan_loai && item.ds_phan_loai) {
+        try {
+          const dsPhanLoai = JSON.parse(item.ds_phan_loai);
+          const option = dsPhanLoai.find(pl => {
+            const label = [
+              ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => `Size: ${k.ten || k}`) : []),
+              ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => `Màu: ${m.ten || m}`) : []),
+              ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => `Chất liệu: ${c.ten || c}`) : [])
+            ].join(' - ');
+            return label === item.phan_loai;
+          });
+          if (option) {
+            item.gia_ban = option.gia !== undefined ? option.gia : item.base_gia_ban;
+            item.gia_nhap = option.gia_nhap !== undefined ? option.gia_nhap : (item.base_gia_nhap || 0);
+          }
+        } catch (e) {
+          // fallback to base
+        }
+      }
     }
 
     let subtotal = cartItems.reduce((sum, item) => sum + (item.gia_ban * item.so_luong), 0);
@@ -112,24 +137,74 @@ export const createOrder = async (req, res) => {
         VALUES (?, ?, ?, ?, ?, 1, ?)
       `, [donHangId, userId, diaChiId, tong_tien_cuoi, phuong_thuc_thanh_toan, finalPromoCode]);
 
-      // 5. Lưu chi tiết đơn hàng (Lấy giá hiện tại từ bảng SanPham)
-      await execute(`
-        INSERT INTO ChiTietDonHang (don_hang_id, san_pham_id, phan_loai, so_luong, gia_luc_mua, gia_nhap_luc_mua)
-        SELECT ?, c.san_pham_id, c.phan_loai, c.so_luong, s.gia, COALESCE(s.gia_nhap, 0)
-        FROM ChiTietGioHang c
-        JOIN SanPham s ON c.san_pham_id = s.id
-        WHERE c.gio_hang_id = ? AND c.id IN (${placeholders})
-      `, [donHangId, cart.id, ...selected_items]);
-
-      // 5.5. Trừ tồn kho
+      // 5. Lưu chi tiết đơn hàng & Trừ tồn kho & FIFO Lợi nhuận
       for (const item of cartItems) {
-        // Kiểm tra xem kho còn đủ không (có thể kiểm tra kỹ hơn nhưng để đơn giản ta update và throw nếu lỗi)
-        // Lấy số tồn kho hiện tại
-        const sp = await query('SELECT ton_kho FROM SanPham WHERE id = ?', [item.san_pham_id]);
-        if (sp.length === 0 || sp[0].ton_kho < item.so_luong) {
-          throw new Error(`Sản phẩm ${item.san_pham_id} không đủ số lượng tồn kho`);
+        let requiredQty = item.so_luong;
+        let defaultGiaNhap = item.gia_nhap;
+        
+        let dsPhanLoai = [];
+        try {
+          dsPhanLoai = item.ds_phan_loai ? JSON.parse(item.ds_phan_loai) : [];
+        } catch (e) {}
+
+        // Trừ tồn kho trong bảng SanPham
+        if (item.phan_loai) {
+          const optionIndex = dsPhanLoai.findIndex(pl => {
+            const label = [
+              ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => `Size: ${k.ten || k}`) : []),
+              ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => `Màu: ${m.ten || m}`) : []),
+              ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => `Chất liệu: ${c.ten || c}`) : [])
+            ].join(' - ');
+            return label === item.phan_loai;
+          });
+          
+          if (optionIndex !== -1) {
+            if ((dsPhanLoai[optionIndex].ton_kho || 0) < requiredQty) {
+               throw new Error(`Cấu hình ${item.phan_loai} không đủ tồn kho`);
+            }
+            dsPhanLoai[optionIndex].ton_kho = parseInt(dsPhanLoai[optionIndex].ton_kho, 10) - requiredQty;
+          } else {
+             throw new Error(`Không tìm thấy cấu hình ${item.phan_loai}`);
+          }
         }
-        await execute('UPDATE SanPham SET ton_kho = ton_kho - ? WHERE id = ?', [item.so_luong, item.san_pham_id]);
+        
+        if (item.base_ton_kho < requiredQty) {
+           throw new Error(`Sản phẩm không đủ số lượng tồn kho tổng`);
+        }
+        
+        await execute('UPDATE SanPham SET ton_kho = ton_kho - ?, ds_phan_loai = ? WHERE id = ?', [requiredQty, JSON.stringify(dsPhanLoai), item.san_pham_id]);
+
+        // Tính toán cost bằng FIFO
+        const batches = await query('SELECT * FROM LichSuNhapHang WHERE san_pham_id = ? AND (phan_loai_ten = ? OR phan_loai_ten = "" OR phan_loai_ten IS NULL) AND so_luong_con_lai > 0 ORDER BY thoi_gian ASC', [item.san_pham_id, item.phan_loai || '']);
+        
+        let remainingQtyToDeduct = requiredQty;
+        let totalCost = 0;
+        
+        for (let b of batches) {
+           if (remainingQtyToDeduct <= 0) break;
+           
+           if (b.so_luong_con_lai <= remainingQtyToDeduct) {
+               totalCost += b.so_luong_con_lai * b.gia_nhap;
+               remainingQtyToDeduct -= b.so_luong_con_lai;
+               await execute('UPDATE LichSuNhapHang SET so_luong_con_lai = 0 WHERE id = ?', [b.id]);
+           } else {
+               totalCost += remainingQtyToDeduct * b.gia_nhap;
+               await execute('UPDATE LichSuNhapHang SET so_luong_con_lai = so_luong_con_lai - ? WHERE id = ?', [remainingQtyToDeduct, b.id]);
+               remainingQtyToDeduct = 0;
+           }
+        }
+        
+        // Nếu không đủ lô hàng (hàng cũ), dùng defaultGiaNhap
+        if (remainingQtyToDeduct > 0) {
+            totalCost += remainingQtyToDeduct * defaultGiaNhap;
+        }
+        
+        const avgGiaNhap = Math.round(totalCost / requiredQty);
+        
+        await execute(`
+          INSERT INTO ChiTietDonHang (don_hang_id, san_pham_id, phan_loai, so_luong, gia_luc_mua, gia_nhap_luc_mua)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `, [donHangId, item.san_pham_id, item.phan_loai || '', requiredQty, item.gia_ban, avgGiaNhap]);
       }
       
       // 5.6 Trừ số lượng mã khuyến mãi (nếu có)

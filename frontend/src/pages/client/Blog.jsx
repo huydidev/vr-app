@@ -59,7 +59,9 @@ export default function Blog() {
               <div className="w-full md:w-[350px] lg:w-[450px] aspect-[16/10] bg-slate-100 overflow-hidden relative shrink-0">
                 {(() => {
                   let thumbUrl = post.hinh_anh_url;
-                  if (!thumbUrl && post.noi_dung) {
+                  if (thumbUrl && thumbUrl.startsWith('/uploads/')) {
+                    thumbUrl = `${API_URL}${thumbUrl}`;
+                  } else if (!thumbUrl && post.noi_dung) {
                     const match = post.noi_dung.match(/<img[^>]+src="([^">]+)"/);
                     if (match) {
                       thumbUrl = match[1];

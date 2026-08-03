@@ -77,7 +77,7 @@ export default function AttributeSelector({ loai, label, selectedValues, onChang
         <button 
           type="button" 
           onClick={() => setIsAdding(true)}
-          className="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 px-2 py-1 rounded"
+          className="text-xs font-bold text-[#1e3a8a] hover:text-blue-800 bg-blue-50 px-2 py-1 rounded"
         >
           + Thêm mới
         </button>
@@ -125,7 +125,7 @@ export default function AttributeSelector({ loai, label, selectedValues, onChang
             </div>
             <div className="flex justify-end gap-2 mt-2">
               <button type="button" onClick={() => setIsAdding(false)} className="px-4 py-2 bg-slate-100 rounded-lg text-sm font-medium">Hủy</button>
-              <button type="button" onClick={handleAddAttribute} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium">Thêm</button>
+              <button type="button" onClick={handleAddAttribute} className="px-4 py-2 bg-[#1e3a8a] text-white rounded-lg text-sm font-medium">Thêm</button>
             </div>
           </div>
         </div>,

@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom';
 import { useAuth } from '@/hooks/useAuth';
 import PriceHistoryModal from './PriceHistoryModal';
 import AttributeSelector from './AttributeSelector';
+import StockHistoryModal from './StockHistoryModal';
+import AddStockModal from './AddStockModal';
 import Quill from 'quill';
 import 'quill/dist/quill.snow.css';
 
@@ -16,6 +18,8 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [isStockHistoryOpen, setIsStockHistoryOpen] = useState(false);
+  const [addStockData, setAddStockData] = useState(null); // { isOpen, index, phanLoai, label }
   const [draggedItemIndex, setDraggedItemIndex] = useState(null);
   const [isDragOverDropZone, setIsDragOverDropZone] = useState(false);
   const [isPriceModalOpen, setIsPriceModalOpen] = useState(false);
@@ -382,6 +386,56 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
     }
   };
 
+  const handleAddStock = (index, phanLoai) => {
+    if (!isEdit || !id) return;
+    
+    const label = [
+      ...(Array.isArray(phanLoai.kich_thuoc) ? phanLoai.kich_thuoc.map(k => k.ten || k) : []),
+      ...(Array.isArray(phanLoai.mau_sac) ? phanLoai.mau_sac.map(m => m.ten || m) : []),
+      ...(Array.isArray(phanLoai.chat_lieu) ? phanLoai.chat_lieu.map(c => c.ten || c) : [])
+    ].join(' - ');
+
+    setAddStockData({ isOpen: true, index, phanLoai, label });
+  };
+
+  const handleSaveStock = async (qty, giaNhap) => {
+    if (!addStockData) return;
+    const { index, label } = addStockData;
+    
+    setSaving(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/api/products/${id}/add-stock`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ phan_loai_ten: label, so_luong: qty, gia_nhap: giaNhap })
+      });
+
+      if (res.ok) {
+        setFormData(p => {
+          const next = [...(p.ds_phan_loai || [])];
+          if (next[index]) {
+            next[index].ton_kho = (parseInt(next[index].ton_kho || 0, 10)) + qty;
+          }
+          return { ...p, ds_phan_loai: next };
+        });
+        showToast(`Đã thêm thành công ${qty} sản phẩm vào tồn kho!`);
+        setAddStockData(null);
+      } else {
+        const err = await res.json();
+        alert(`Lỗi: ${err.message}`);
+      }
+    } catch (e) {
+      console.error(e);
+      alert("Lỗi hệ thống khi thêm tồn kho");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   if (!isOpen) return null;
 
   if (loading) return createPortal(
@@ -405,17 +459,20 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
 
         {/* Header Modal */}
         <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-slate-50 flex-none">
-          <div className="flex items-center gap-4">
-            <button onClick={onClose} className="p-2 hover:bg-slate-200 rounded-lg text-slate-500 transition">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
-            </button>
-            <div>
-              <h1 className="text-xl font-bold text-slate-900">
-                {isEdit ? 'Sửa thông tin Sản phẩm' : 'Thêm Sản phẩm mới'}
-              </h1>
-              {isEdit && <p className="text-sm text-slate-500 mt-1">Mã SP: <span className="font-mono text-slate-700">{id}</span></p>}
-            </div>
+          <div>
+            <h1 className="text-xl font-bold text-[#1e3a8a] uppercase tracking-wide">
+              {isEdit ? 'Sửa thông tin Sản phẩm' : 'Thêm Sản phẩm mới'}
+            </h1>
+            {isEdit && <p className="text-sm text-slate-500 mt-1">Mã SP: <span className="font-mono text-slate-700">{id}</span></p>}
           </div>
+          <button 
+            type="button" 
+            onClick={onClose} 
+            className="text-slate-400 hover:text-slate-600 bg-white p-1.5 rounded-full shadow-sm transition-colors hover:bg-slate-100 border border-slate-200" 
+            title="Đóng"
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
         </div>
 
         {/* Form Body - cuộn được */}
@@ -457,8 +514,8 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
               <div className="flex flex-col gap-1.5">
                 <div className="flex justify-between items-center">
                   <label className="text-sm font-medium text-slate-700">Dòng / Loại SP</label>
-                  <a href="/admin/product-types" target="_blank" rel="noreferrer" className="text-xs text-blue-600 hover:underline">
-                    Quản lý Cấu trúc
+                  <a href="/admin/product-types" target="_blank" rel="noreferrer" className="text-xs text-[#1e3a8a] hover:underline">
+                    Quản lý Danh mục SP
                   </a>
                 </div>
                 <select 
@@ -595,7 +652,7 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
                       <img src={url} alt={`Image ${index}`} className="w-full h-full object-cover pointer-events-none" />
                       
                       {index === 0 && (
-                        <div className="absolute bottom-0 left-0 right-0 bg-blue-600/90 text-white text-[9px] font-bold text-center py-1">
+                        <div className="absolute bottom-0 left-0 right-0 bg-[#1e3a8a]/90 text-white text-[9px] font-bold text-center py-1">
                           CHÍNH
                         </div>
                       )}
@@ -721,10 +778,21 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
                   </div>
                 </div>
 
-                <h4 className="text-sm font-bold text-[#1e3a8a] mt-6 pt-4 border-t border-slate-100 mb-4 flex items-center gap-2">
-                  <span className="w-2 h-2 bg-[#1e3a8a] rounded-full"></span>
-                  Điều chỉnh Giá & Nhập hàng (Tồn kho)
-                </h4>
+                <div className="flex justify-between items-center mt-6 pt-4 border-t border-slate-100 mb-4">
+                  <h4 className="text-sm font-bold text-[#1e3a8a] flex items-center gap-2">
+                    <span className="w-2 h-2 bg-[#1e3a8a] rounded-full"></span>
+                    Điều chỉnh Giá & Nhập hàng (Tồn kho)
+                  </h4>
+                  {isEdit && (
+                    <button 
+                      type="button" 
+                      onClick={() => setIsStockHistoryOpen(true)}
+                      className="text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 px-3 py-1.5 rounded-lg transition-colors border border-slate-200 uppercase tracking-wide"
+                    >
+                      Lịch sử nhập hàng
+                    </button>
+                  )}
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium text-slate-700">Giá nhập (VNĐ)</label>
@@ -760,7 +828,18 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-sm font-medium text-slate-700">Tồn kho</label>
+                    <label className="text-sm font-medium text-slate-700 flex justify-between items-center">
+                      <span>Tồn kho *</span>
+                      {isEdit && (
+                        <button 
+                          type="button" 
+                          onClick={() => handleAddStock(index, phanLoai)} 
+                          className="text-xs font-bold text-[#1e3a8a] bg-blue-50 px-2.5 py-1 rounded hover:bg-blue-100 transition-colors border border-blue-200"
+                        >
+                          + Nhập hàng
+                        </button>
+                      )}
+                    </label>
                     <input 
                       required
                       type="number" 
@@ -788,9 +867,6 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
       </div>
 
       <div className="p-6 border-t border-slate-100 flex justify-end gap-3 bg-slate-50 flex-none shrink-0 rounded-b-2xl">
-        <button type="button" onClick={onClose} className="px-6 py-2.5 text-slate-600 font-bold hover:bg-slate-200 bg-slate-100 rounded-xl transition-colors">
-          Hủy bỏ
-        </button>
         <button 
           type="submit" 
           form="productForm"
@@ -821,7 +897,7 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
         <div className="fixed inset-0 bg-slate-50 z-[99999] flex flex-col animate-in fade-in duration-200">
           <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shrink-0 shadow-sm z-10">
             <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-              <svg className="w-6 h-6 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+              <svg className="w-6 h-6 text-[#1e3a8a]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
               Soạn thảo Chi tiết Sản phẩm
             </h2>
             <button 
@@ -842,6 +918,20 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
       )}
 
 
+      <StockHistoryModal 
+        isOpen={isStockHistoryOpen} 
+        onClose={() => setIsStockHistoryOpen(false)} 
+        productId={id}
+        productName={formData.ten}
+      />
+
+      <AddStockModal
+        isOpen={addStockData?.isOpen}
+        onClose={() => setAddStockData(null)}
+        optionName={addStockData?.label}
+        onSave={handleSaveStock}
+        isSaving={saving}
+      />
 
       </div>
     </div>,

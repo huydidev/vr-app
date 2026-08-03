@@ -8,6 +8,7 @@ export default function Checkout() {
   const [placingOrder, setPlacingOrder] = useState(false);
   const [error, setError] = useState("");
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [createdOrderId, setCreatedOrderId] = useState("");
   
   const navigate = useNavigate();
@@ -284,8 +285,7 @@ export default function Checkout() {
           setCreatedOrderId(data.orderId);
           setShowPaymentModal(true);
         } else {
-          alert("Đặt hàng thành công!");
-          navigate("/profile", { state: { tab: 'orders' } });
+          setShowSuccessModal(true);
         }
       } else {
         setError(data.message || "Lỗi đặt hàng");
@@ -324,7 +324,7 @@ export default function Checkout() {
           <div className="h-1 w-full bg-[repeating-linear-gradient(45deg,#ff6c6c,#ff6c6c_33px,transparent_0,transparent_41px,#1989fa_0,#1989fa_74px,transparent_0,transparent_82px)]"></div>
           <div className="p-6">
             <div className="flex items-center gap-2 mb-4">
-              <svg viewBox="0 0 16 16" className="w-5 h-5 fill-current text-red-600"><path d="M8 0C5.2 0 3 2.2 3 5c0 3.5 5 11 5 11s5-7.5 5-11c0-2.8-2.2-5-5-5zm0 7.5c-1.4 0-2.5-1.1-2.5-2.5S6.6 2.5 8 2.5 10.5 3.6 10.5 5 9.4 7.5 8 7.5z"></path></svg>
+              <svg viewBox="0 0 16 16" className="w-5 h-5 fill-current text-blue-600"><path d="M8 0C5.2 0 3 2.2 3 5c0 3.5 5 11 5 11s5-7.5 5-11c0-2.8-2.2-5-5-5zm0 7.5c-1.4 0-2.5-1.1-2.5-2.5S6.6 2.5 8 2.5 10.5 3.6 10.5 5 9.4 7.5 8 7.5z"></path></svg>
               <h2 className="text-lg font-bold text-slate-800">Địa Chỉ Nhận Hàng</h2>
             </div>
             
@@ -333,7 +333,7 @@ export default function Checkout() {
                 <div className="flex-1 flex flex-col md:flex-row gap-2 md:gap-4 items-start md:items-center">
                   <span className="font-bold text-slate-800 text-base whitespace-nowrap">{formData.nguoi_nhan} (+84) {formData.so_dien_thoai.replace(/^0/,'')}</span>
                   <span className="text-slate-600 text-base">{formData.so_nha_ten_duong}, {[formData.phuong_xa, formData.quan_huyen, formData.tinh_thanh].filter(Boolean).join(', ')}</span>
-                  <span className="border border-red-600 text-red-600 text-xs px-2 py-0.5 rounded-sm font-medium whitespace-nowrap">Mặc định</span>
+                  <span className="border border-blue-600 text-blue-600 text-xs px-2 py-0.5 rounded-sm font-medium whitespace-nowrap">Mặc định</span>
                 </div>
               ) : (
                 <div className="flex-1 text-slate-500 italic">Vui lòng chọn địa chỉ giao hàng</div>
@@ -389,7 +389,7 @@ export default function Checkout() {
                   
                   <div className="md:hidden flex justify-between items-center text-sm mt-2">
                     <span className="text-slate-500">Số lượng: <span className="text-slate-800 font-medium">{item.so_luong}</span></span>
-                    <span className="font-medium text-red-600">{(item.gia * item.so_luong).toLocaleString('vi-VN')} ₫</span>
+                    <span className="font-medium text-blue-600">{(item.gia * item.so_luong).toLocaleString('vi-VN')} ₫</span>
                   </div>
                 </div>
               ))}
@@ -406,7 +406,7 @@ export default function Checkout() {
         <div className="bg-white shadow-sm rounded-sm border border-slate-200">
           <div className="p-6 flex flex-col md:flex-row justify-between md:items-center gap-4 border-b border-slate-100">
             <div className="flex items-center gap-2">
-              <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current text-red-600"><path d="M21 5H3a1 1 0 00-1 1v4a1 1 0 001 1v1a1 1 0 001 1v4a1 1 0 001 1h16a1 1 0 001-1v-4a1 1 0 001-1v-1a1 1 0 00-1-1V6a1 1 0 00-1-1zm-1 9v2H4v-2h16zm0-4v1H4V6h16v4z"></path></svg>
+              <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current text-blue-600"><path d="M21 5H3a1 1 0 00-1 1v4a1 1 0 001 1v1a1 1 0 001 1v4a1 1 0 001 1h16a1 1 0 001-1v-4a1 1 0 001-1v-1a1 1 0 00-1-1V6a1 1 0 00-1-1zm-1 9v2H4v-2h16zm0-4v1H4V6h16v4z"></path></svg>
               <span className="text-slate-800 font-medium">Shop Voucher</span>
             </div>
             
@@ -463,19 +463,19 @@ export default function Checkout() {
             <div className="flex flex-wrap gap-3 w-full">
               <button 
                 onClick={() => setFormData(prev => ({...prev, phuong_thuc_thanh_toan: 1}))}
-                className={`relative px-4 py-2.5 border rounded-sm font-medium transition-colors text-sm flex-1 md:flex-none ${formData.phuong_thuc_thanh_toan == 1 ? 'border-red-600 text-red-600 bg-white' : 'border-slate-300 text-slate-700 hover:border-slate-400 bg-white'}`}
+                className={`relative px-4 py-2.5 border rounded-sm font-medium transition-colors text-sm flex-1 md:flex-none ${formData.phuong_thuc_thanh_toan == 1 ? 'border-blue-600 text-blue-600 bg-white' : 'border-slate-300 text-slate-700 hover:border-slate-400 bg-white'}`}
               >
                 Thanh toán khi nhận hàng
-                {formData.phuong_thuc_thanh_toan == 1 && <span className="absolute bottom-0 right-0 border-[10px] border-transparent border-b-red-600 border-r-red-600">
+                {formData.phuong_thuc_thanh_toan == 1 && <span className="absolute bottom-0 right-0 border-[10px] border-transparent border-b-blue-600 border-r-blue-600">
                   <svg className="absolute -bottom-2 -right-2 w-3 h-3 text-white" viewBox="0 0 16 16" fill="currentColor"><path d="M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z"/></svg>
                 </span>}
               </button>
               <button 
                 onClick={() => setFormData(prev => ({...prev, phuong_thuc_thanh_toan: 2}))}
-                className={`relative px-4 py-2.5 border rounded-sm font-medium transition-colors text-sm flex-1 md:flex-none ${formData.phuong_thuc_thanh_toan == 2 ? 'border-red-600 text-red-600 bg-white' : 'border-slate-300 text-slate-700 hover:border-slate-400 bg-white'}`}
+                className={`relative px-4 py-2.5 border rounded-sm font-medium transition-colors text-sm flex-1 md:flex-none ${formData.phuong_thuc_thanh_toan == 2 ? 'border-blue-600 text-blue-600 bg-white' : 'border-slate-300 text-slate-700 hover:border-slate-400 bg-white'}`}
               >
                 Chuyển khoản (VietQR)
-                {formData.phuong_thuc_thanh_toan == 2 && <span className="absolute bottom-0 right-0 border-[10px] border-transparent border-b-red-600 border-r-red-600">
+                {formData.phuong_thuc_thanh_toan == 2 && <span className="absolute bottom-0 right-0 border-[10px] border-transparent border-b-blue-600 border-r-blue-600">
                   <svg className="absolute -bottom-2 -right-2 w-3 h-3 text-white" viewBox="0 0 16 16" fill="currentColor"><path d="M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z"/></svg>
                 </span>}
               </button>
@@ -500,7 +500,7 @@ export default function Checkout() {
                )}
                <div className="flex justify-between items-end pt-4 mt-2 border-t border-slate-200">
                  <span className="text-slate-700 font-medium">Tổng thanh toán:</span>
-                 <span className="text-3xl font-medium text-red-600">{finalAmount.toLocaleString('vi-VN')} ₫</span>
+                 <span className="text-3xl font-medium text-blue-600">{finalAmount.toLocaleString('vi-VN')} ₫</span>
                </div>
              </div>
           </div>
@@ -517,7 +517,7 @@ export default function Checkout() {
              <button
                onClick={handleCheckout}
                disabled={placingOrder}
-               className="w-full md:w-64 bg-red-600 hover:bg-red-700 text-white font-medium py-3 rounded-sm transition-colors disabled:bg-slate-400 text-lg shadow-sm"
+               className="w-full md:w-64 bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-sm transition-colors disabled:bg-slate-400 text-lg shadow-sm"
              >
                {placingOrder ? "Đang xử lý..." : "Đặt Hàng"}
              </button>
@@ -565,7 +565,7 @@ export default function Checkout() {
             
             <div className="p-4 bg-white border-t border-slate-200 flex justify-end gap-3 shrink-0">
                <button onClick={() => setShowVoucherModal(false)} className="px-6 py-2 border border-slate-300 rounded-sm text-slate-600 hover:bg-slate-50 text-sm font-medium">TRỞ LẠI</button>
-               <button onClick={applySelectedVoucher} className="px-6 py-2 bg-red-600 rounded-sm text-white hover:bg-red-700 text-sm font-medium">ĐỒNG Ý</button>
+               <button onClick={applySelectedVoucher} className="px-6 py-2 bg-blue-600 rounded-sm text-white hover:bg-blue-700 text-sm font-medium">ĐỒNG Ý</button>
             </div>
           </div>
         </div>
@@ -582,7 +582,7 @@ export default function Checkout() {
             <div className="p-6 max-h-[60vh] overflow-y-auto space-y-4 custom-scrollbar">
               {addresses.map(addr => (
                 <div key={addr.id} className="flex items-start gap-4 p-4 border border-slate-200 rounded-sm hover:bg-slate-50/50 cursor-pointer group transition-colors" onClick={() => selectAddress(addr)}>
-                  <input type="radio" readOnly checked={formData.nguoi_nhan === addr.nguoi_nhan && formData.so_dien_thoai === addr.so_dien_thoai && formData.so_nha_ten_duong === addr.so_nha_ten_duong} className="mt-1.5 w-4 h-4 text-red-600 cursor-pointer accent-red-600" />
+                  <input type="radio" readOnly checked={formData.nguoi_nhan === addr.nguoi_nhan && formData.so_dien_thoai === addr.so_dien_thoai && formData.so_nha_ten_duong === addr.so_nha_ten_duong} className="mt-1.5 w-4 h-4 text-blue-600 cursor-pointer accent-blue-600" />
                   <div className="flex-1">
                      <div className="flex items-center gap-3 mb-1">
                         <span className="font-bold text-slate-800">{addr.nguoi_nhan}</span>
@@ -591,7 +591,7 @@ export default function Checkout() {
                      </div>
                      <p className="text-sm text-slate-600">{addr.so_nha_ten_duong}</p>
                      <p className="text-sm text-slate-600">{[addr.phuong_xa, addr.quan_huyen, addr.tinh_thanh].filter(Boolean).join(', ')}</p>
-                     {addr.la_mac_dinh === 1 && <span className="inline-block mt-2 border border-red-600 text-red-600 text-xs px-2 py-0.5 rounded-sm font-medium">Mặc định</span>}
+                     {addr.la_mac_dinh === 1 && <span className="inline-block mt-2 border border-blue-600 text-blue-600 text-xs px-2 py-0.5 rounded-sm font-medium">Mặc định</span>}
                   </div>
                   <button className="text-blue-600 text-sm font-medium hidden group-hover:block hover:underline whitespace-nowrap">Chọn</button>
                 </div>
@@ -635,12 +635,12 @@ export default function Checkout() {
               </div>
               <textarea required value={newAddress.so_nha_ten_duong} onChange={e => setNewAddress({...newAddress, so_nha_ten_duong: e.target.value})} rows="2" className="w-full p-2.5 border border-slate-300 rounded-sm text-sm focus:border-slate-500 outline-none" placeholder="Địa chỉ cụ thể (Số nhà, đường...)"></textarea>
               <div className="flex items-center gap-2 pt-2">
-                <input type="checkbox" id="la_mac_dinh_checkout" checked={newAddress.la_mac_dinh} onChange={e => setNewAddress({...newAddress, la_mac_dinh: e.target.checked})} className="w-4 h-4 text-red-600 rounded-sm border-slate-300 focus:ring-red-500 accent-red-600" />
+                <input type="checkbox" id="la_mac_dinh_checkout" checked={newAddress.la_mac_dinh} onChange={e => setNewAddress({...newAddress, la_mac_dinh: e.target.checked})} className="w-4 h-4 text-blue-600 rounded-sm border-slate-300 focus:ring-red-500 accent-blue-600" />
                 <label htmlFor="la_mac_dinh_checkout" className="text-sm text-slate-700 font-medium cursor-pointer">Đặt làm địa chỉ mặc định</label>
               </div>
               <div className="pt-4 flex justify-end gap-3">
                 <button type="button" onClick={() => setShowAddAddressForm(false)} className="px-6 py-2 rounded-sm text-slate-600 font-medium hover:bg-slate-50 border border-slate-300 transition-colors">TRỞ LẠI</button>
-                <button type="submit" className="px-6 py-2 rounded-sm bg-red-600 text-white font-medium hover:bg-red-700 transition-colors shadow-sm">HOÀN THÀNH</button>
+                <button type="submit" className="px-6 py-2 rounded-sm bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors shadow-sm">HOÀN THÀNH</button>
               </div>
             </form>
           </div>
@@ -659,7 +659,7 @@ export default function Checkout() {
             <div className="p-6 flex flex-col items-center">
               <div className="bg-red-50 p-4 rounded-sm mb-6 w-full text-center border border-red-100">
                  <p className="text-sm text-slate-600 mb-1">Số tiền thanh toán</p>
-                 <p className="text-2xl font-bold text-red-600">{finalAmount.toLocaleString('vi-VN')} ₫</p>
+                 <p className="text-2xl font-bold text-blue-600">{finalAmount.toLocaleString('vi-VN')} ₫</p>
               </div>
               
               <div className="p-2 border-2 border-dashed border-red-200 rounded-md mb-6 relative group">
@@ -680,8 +680,8 @@ export default function Checkout() {
                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                            body: JSON.stringify({ orderId: createdOrderId })
                          });
-                         alert('Mô phỏng thanh toán thành công!');
-                         navigate("/profile", { state: { tab: 'orders' } });
+                         setShowPaymentModal(false);
+                         setShowSuccessModal(true);
                        } catch(e) {
                          alert('Có lỗi xảy ra khi gọi API mock.');
                        }
@@ -708,7 +708,7 @@ export default function Checkout() {
                 </div>
                 <div className="flex justify-between border-t border-slate-200 pt-3 mt-3">
                   <span className="text-slate-500">Nội dung chuyển khoản:</span>
-                  <span className="font-bold text-red-600 break-all text-right ml-4">{createdOrderId}</span>
+                  <span className="font-bold text-blue-600 break-all text-right ml-4">{createdOrderId}</span>
                 </div>
               </div>
             </div>
@@ -721,6 +721,30 @@ export default function Checkout() {
                  Thanh toán sau (Quay về Đơn hàng)
                </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Success Modal */}
+      {showSuccessModal && (
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-300">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-8 text-center relative animate-in zoom-in-95 duration-300">
+            <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <svg className="w-10 h-10 text-green-500 animate-[bounce_1s_ease-in-out_infinite]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h3 className="text-2xl font-bold text-slate-800 mb-2">Đặt hàng thành công!</h3>
+            <p className="text-slate-500 mb-8 leading-relaxed">Cảm ơn bạn đã mua sắm tại cửa hàng của chúng tôi. Đơn hàng của bạn đang được xử lý.</p>
+            <button 
+              onClick={() => {
+                setShowSuccessModal(false);
+                navigate("/profile", { state: { tab: 'orders' } });
+              }}
+              className="w-full bg-[#1e3a8a] hover:bg-blue-800 text-white font-bold py-3.5 px-4 rounded-xl transition-all shadow-lg hover:shadow-blue-900/20 active:scale-[0.98]"
+            >
+              Xem đơn hàng
+            </button>
           </div>
         </div>
       )}

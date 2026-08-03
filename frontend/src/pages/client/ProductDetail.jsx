@@ -341,7 +341,7 @@ export default function ProductDetail() {
               {product.danh_muc}
             </div>
             {product.phan_tram_giam_gia && (
-              <div className="inline-flex items-center px-3 py-1 rounded bg-red-600 text-white text-xs font-bold uppercase tracking-wide w-fit shadow-sm">
+              <div className="inline-flex items-center px-3 py-1 rounded bg-blue-600 text-white text-xs font-bold uppercase tracking-wide w-fit shadow-sm">
                 SALE {product.phan_tram_giam_gia}%
               </div>
             )}
@@ -370,7 +370,7 @@ export default function ProductDetail() {
                 Còn hàng
               </span>
             ) : (
-              <span className="text-sm font-medium text-red-500 mb-1 flex items-center gap-1">
+              <span className="text-sm font-medium text-blue-500 mb-1 flex items-center gap-1">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                 Hết hàng
               </span>
@@ -507,13 +507,13 @@ export default function ProductDetail() {
                 <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-gray-50 mb-4 border border-gray-100">
                   <img src={rp.hinh_anh_url || "https://images.unsplash.com/photo-1622979135225-d2ba269cf1ac?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80"} alt={rp.ten} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   {rp.phan_tram_giam_gia && (
-                    <div className="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded shadow-sm">
+                    <div className="absolute top-2 right-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded shadow-sm">
                       -{rp.phan_tram_giam_gia}%
                     </div>
                   )}
                 </div>
                 <h4 className="font-bold text-slate-900 mb-1 line-clamp-2 group-hover:text-blue-600 transition-colors">{rp.ten}</h4>
-                <p className="text-red-600 font-bold">{rp.gia_khuyen_mai ? rp.gia_khuyen_mai.toLocaleString("vi-VN") : rp.gia.toLocaleString("vi-VN")} đ</p>
+                <p className="text-blue-600 font-bold">{rp.gia_khuyen_mai ? rp.gia_khuyen_mai.toLocaleString("vi-VN") : rp.gia.toLocaleString("vi-VN")} đ</p>
               </Link>
             ))}
           </div>

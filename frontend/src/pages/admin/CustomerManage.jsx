@@ -157,7 +157,7 @@ export default function CustomerManage() {
                 filteredCustomers.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50/50 transition-colors cursor-pointer group" onClick={() => handleOpenDetail(c)}>
                     <td className="px-6 py-4 font-mono text-slate-500">{c.id}</td>
-                    <td className="px-6 py-4 font-medium text-slate-900 group-hover:text-blue-600 transition-colors">{c.ho_ten}</td>
+                    <td className="px-6 py-4 font-medium text-slate-900 group-hover:text-[#1e3a8a] transition-colors">{c.ho_ten}</td>
                     <td className="px-6 py-4 text-slate-600">{c.so_dien_thoai}</td>
                     <td className="px-6 py-4 font-bold text-emerald-600">
                       {c.tong_chi_tieu ? c.tong_chi_tieu.toLocaleString('vi-VN') + ' ₫' : '0 ₫'}
@@ -225,7 +225,7 @@ export default function CustomerManage() {
                         className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                       />
                     </div>
-                    <button onClick={handleSaveEdit} className="w-full mt-2 px-4 py-2 text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors">
+                    <button onClick={handleSaveEdit} className="w-full mt-2 px-4 py-2 text-sm font-bold text-white bg-[#1e3a8a] hover:bg-blue-800 rounded-lg shadow-sm transition-colors">
                       Lưu thay đổi
                     </button>
                   </div>
@@ -257,7 +257,7 @@ export default function CustomerManage() {
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
                       </button>
                       <h4 className="font-bold text-slate-800">
-                        Chi tiết Đơn hàng <span className="text-blue-600 font-mono">#{selectedOrderDetail.id.split('-')[0].toUpperCase()}</span>
+                        Chi tiết Đơn hàng <span className="text-[#1e3a8a] font-mono">#{selectedOrderDetail.id.split('-')[0].toUpperCase()}</span>
                       </h4>
                     </div>
                     <div className="border border-slate-200 rounded-xl overflow-hidden flex-1 flex flex-col">
@@ -307,7 +307,7 @@ export default function CustomerManage() {
                                   {item.phan_loai && (
                                     <p className="text-[10px] font-semibold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded inline-block w-fit mt-0.5 mb-1">{item.phan_loai}</p>
                                   )}
-                                  <p className="text-[11px] text-slate-500">SL: {item.so_luong} x <span className="font-medium text-blue-600">{item.gia_luc_mua.toLocaleString('vi-VN')} ₫</span></p>
+                                  <p className="text-[11px] text-slate-500">SL: {item.so_luong} x <span className="font-medium text-[#1e3a8a]">{item.gia_luc_mua.toLocaleString('vi-VN')} ₫</span></p>
                                 </div>
                                 <div className="font-bold text-slate-800 text-xs">
                                   {(item.so_luong * item.gia_luc_mua).toLocaleString('vi-VN')} ₫
@@ -336,7 +336,7 @@ export default function CustomerManage() {
                             </div>
                             <div className="flex justify-between items-center pt-3 border-t border-slate-200">
                               <span className="font-bold text-slate-700 text-sm">Tổng cộng:</span>
-                              <span className="text-base font-bold text-blue-600">{selectedOrderDetail.tong_tien.toLocaleString('vi-VN')} ₫</span>
+                              <span className="text-base font-bold text-[#1e3a8a]">{selectedOrderDetail.tong_tien.toLocaleString('vi-VN')} ₫</span>
                             </div>
                           </div>
                         </div>
@@ -368,7 +368,7 @@ export default function CustomerManage() {
                                   <td className="px-4 py-3 font-mono text-xs text-slate-500">{o.id.split('-')[0].toUpperCase()}</td>
                                   <td className="px-4 py-3 text-slate-600 text-xs">{new Date(o.thoi_gian_tao).toLocaleString('vi-VN')}</td>
                                   <td className="px-4 py-3 font-semibold text-slate-700 text-xs">{getStatusText(o.trang_thai)}</td>
-                                  <td className="px-4 py-3 text-right font-bold text-blue-600 text-xs">{o.tong_tien.toLocaleString('vi-VN')} ₫</td>
+                                  <td className="px-4 py-3 text-right font-bold text-[#1e3a8a] text-xs">{o.tong_tien.toLocaleString('vi-VN')} ₫</td>
                                 </tr>
                               ))}
                             </tbody>

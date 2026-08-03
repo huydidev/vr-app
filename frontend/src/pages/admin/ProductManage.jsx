@@ -96,12 +96,21 @@ export default function ProductManage() {
             className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1e3a8a] focus:outline-none"
           />
         </div>
-        <button 
-          onClick={() => { setEditProductId(null); setIsProductFormOpen(true); }}
-          className="bg-[#1e3a8a] text-white px-5 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-blue-800 transition shadow-md whitespace-nowrap"
-        >
-          + Thêm Sản phẩm
-        </button>
+        <div className="flex items-center gap-3">
+          <Link 
+            to="/admin/product-types"
+            className="bg-white text-slate-700 border border-slate-300 px-4 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-slate-50 transition shadow-sm whitespace-nowrap"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+            Danh mục SP
+          </Link>
+          <button 
+            onClick={() => { setEditProductId(null); setIsProductFormOpen(true); }}
+            className="bg-[#1e3a8a] text-white px-5 py-2.5 rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-blue-800 transition shadow-md whitespace-nowrap"
+          >
+            + Thêm Sản phẩm
+          </button>
+        </div>
       </div>
 
       {/* Custom Toast Notification */}

@@ -312,16 +312,45 @@ export const updateProductPrice = async (req, res) => {
     }
 
     const { id } = req.params;
-    const { gia_nhap, gia } = req.body;
+    const { gia_nhap, gia, phan_loai_ten } = req.body;
 
-    const products = await query('SELECT gia_nhap, gia FROM SanPham WHERE id = ?', [id]);
+    const products = await query('SELECT gia_nhap, gia, ds_phan_loai FROM SanPham WHERE id = ?', [id]);
     
     if (products.length === 0) {
       return res.status(404).json({ message: 'Không tìm thấy sản phẩm' });
     }
 
-    const oldPrice = products[0].gia;
-    const oldImportPrice = products[0].gia_nhap !== undefined ? products[0].gia_nhap : 0;
+    let dsPhanLoai = [];
+    try {
+      dsPhanLoai = products[0].ds_phan_loai ? JSON.parse(products[0].ds_phan_loai) : [];
+    } catch (e) {
+      dsPhanLoai = [];
+    }
+
+    let oldPrice = 0;
+    let oldImportPrice = 0;
+    
+    // Tìm cấu hình (nếu có truyền phan_loai_ten)
+    if (phan_loai_ten) {
+      const optionIndex = dsPhanLoai.findIndex(pl => {
+        const label = [
+          ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => `Size: ${k.ten || k}`) : []),
+          ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => `Màu: ${m.ten || m}`) : []),
+          ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => `Chất liệu: ${c.ten || c}`) : [])
+        ].join(' - ');
+        return label === phan_loai_ten;
+      });
+
+      if (optionIndex === -1) {
+        return res.status(400).json({ message: 'Không tìm thấy cấu hình này' });
+      }
+
+      oldPrice = dsPhanLoai[optionIndex].gia !== undefined ? dsPhanLoai[optionIndex].gia : 0;
+      oldImportPrice = dsPhanLoai[optionIndex].gia_nhap !== undefined ? dsPhanLoai[optionIndex].gia_nhap : 0;
+    } else {
+      oldPrice = products[0].gia;
+      oldImportPrice = products[0].gia_nhap !== undefined ? products[0].gia_nhap : 0;
+    }
     
     let newPrice = oldPrice;
     let newImportPrice = oldImportPrice;
@@ -335,10 +364,25 @@ export const updateProductPrice = async (req, res) => {
 
     await execute('BEGIN EXCLUSIVE TRANSACTION');
     try {
-      await execute('UPDATE SanPham SET gia_nhap = ?, gia = ? WHERE id = ?', [newImportPrice, newPrice, id]);
+      if (phan_loai_ten) {
+        const optionIndex = dsPhanLoai.findIndex(pl => {
+          const label = [
+            ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => `Size: ${k.ten || k}`) : []),
+            ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => `Màu: ${m.ten || m}`) : []),
+            ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => `Chất liệu: ${c.ten || c}`) : [])
+          ].join(' - ');
+          return label === phan_loai_ten;
+        });
+        dsPhanLoai[optionIndex].gia = newPrice;
+        dsPhanLoai[optionIndex].gia_nhap = newImportPrice;
+        await execute('UPDATE SanPham SET ds_phan_loai = ? WHERE id = ?', [JSON.stringify(dsPhanLoai), id]);
+      } else {
+        await execute('UPDATE SanPham SET gia_nhap = ?, gia = ? WHERE id = ?', [newImportPrice, newPrice, id]);
+      }
+      
       await execute(
-        'INSERT INTO LichSuGia (san_pham_id, gia_nhap_cu, gia_nhap_moi, gia_ban_cu, gia_ban_moi, nguoi_doi) VALUES (?, ?, ?, ?, ?, ?)',
-        [id, oldImportPrice, newImportPrice, oldPrice, newPrice, req.user.username || 'admin']
+        'INSERT INTO LichSuGia (san_pham_id, gia_nhap_cu, gia_nhap_moi, gia_ban_cu, gia_ban_moi, nguoi_doi, phan_loai_ten) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [id, oldImportPrice, newImportPrice, oldPrice, newPrice, req.user.username || 'admin', phan_loai_ten || '']
       );
       await execute('COMMIT');
       res.json({ message: 'Cập nhật giá thành công' });
@@ -349,6 +393,163 @@ export const updateProductPrice = async (req, res) => {
 
   } catch (error) {
     console.error('Lỗi cập nhật nhanh giá sản phẩm:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
+// GET /api/products/:id/stock-history
+export const getProductStockHistory = async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Chỉ Admin mới có quyền thực hiện' });
+    }
+    const { id } = req.params;
+    const history = await query('SELECT * FROM LichSuNhapHang WHERE san_pham_id = ? ORDER BY thoi_gian DESC', [id]);
+    res.json(history);
+  } catch (error) {
+    console.error('Lỗi lấy lịch sử nhập hàng:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
+// POST /api/products/:id/add-stock
+export const addProductStock = async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Chỉ Admin mới có quyền thực hiện' });
+    }
+
+    const { id } = req.params;
+    const { phan_loai_ten, so_luong, gia_nhap } = req.body;
+    
+    if (!so_luong || isNaN(so_luong) || parseInt(so_luong, 10) <= 0) {
+      return res.status(400).json({ message: 'Số lượng nhập không hợp lệ' });
+    }
+    
+    let parsedGiaNhap = 0;
+    if (gia_nhap) {
+      parsedGiaNhap = parseInt(gia_nhap, 10);
+      if (isNaN(parsedGiaNhap) || parsedGiaNhap < 0) {
+        return res.status(400).json({ message: 'Giá nhập không hợp lệ' });
+      }
+    }
+
+    const qty = parseInt(so_luong, 10);
+    const products = await query('SELECT ton_kho, ds_phan_loai FROM SanPham WHERE id = ?', [id]);
+    
+    if (products.length === 0) {
+      return res.status(404).json({ message: 'Không tìm thấy sản phẩm' });
+    }
+
+    let dsPhanLoai = [];
+    try {
+      dsPhanLoai = products[0].ds_phan_loai ? JSON.parse(products[0].ds_phan_loai) : [];
+    } catch (e) {
+      dsPhanLoai = [];
+    }
+    
+    let baseStock = products[0].ton_kho || 0;
+
+    await execute('BEGIN EXCLUSIVE TRANSACTION');
+    try {
+      if (phan_loai_ten) {
+        const optionIndex = dsPhanLoai.findIndex(pl => {
+          const label = [
+            ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => `Size: ${k.ten || k}`) : []),
+            ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => `Màu: ${m.ten || m}`) : []),
+            ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => `Chất liệu: ${c.ten || c}`) : [])
+          ].join(' - ');
+          return label === phan_loai_ten;
+        });
+        
+        if (optionIndex !== -1) {
+          const oldOptionStock = dsPhanLoai[optionIndex].ton_kho ? parseInt(dsPhanLoai[optionIndex].ton_kho, 10) : 0;
+          dsPhanLoai[optionIndex].ton_kho = oldOptionStock + qty;
+        }
+      }
+      
+      baseStock += qty;
+
+      await execute('UPDATE SanPham SET ds_phan_loai = ?, ton_kho = ? WHERE id = ?', [JSON.stringify(dsPhanLoai), baseStock, id]);
+      
+      await execute(
+        'INSERT INTO LichSuNhapHang (san_pham_id, phan_loai_ten, so_luong_nhap, so_luong_con_lai, gia_nhap, nguoi_nhap) VALUES (?, ?, ?, ?, ?, ?)',
+        [id, phan_loai_ten || '', qty, qty, parsedGiaNhap, req.user.username || 'admin']
+      );
+
+      await execute('COMMIT');
+      res.json({ message: 'Nhập hàng thành công' });
+    } catch (txErr) {
+      await execute('ROLLBACK');
+      throw txErr;
+    }
+
+  } catch (error) {
+    console.error('Lỗi thêm tồn kho:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
+// DELETE /api/products/:id/stock-history/:historyId
+export const deleteProductStockHistory = async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Chỉ Admin mới có quyền thực hiện' });
+    }
+
+    const { id, historyId } = req.params;
+    
+    await execute('BEGIN EXCLUSIVE TRANSACTION');
+    try {
+      const histories = await query('SELECT * FROM LichSuNhapHang WHERE id = ? AND san_pham_id = ?', [historyId, id]);
+      if (histories.length === 0) {
+        await execute('ROLLBACK');
+        return res.status(404).json({ message: 'Không tìm thấy lịch sử nhập hàng' });
+      }
+
+      const history = histories[0];
+      const deductQty = parseInt(history.so_luong_con_lai, 10);
+
+      if (deductQty > 0) {
+        const products = await query('SELECT ton_kho, ds_phan_loai FROM SanPham WHERE id = ?', [id]);
+        if (products.length > 0) {
+          let dsPhanLoai = [];
+          try {
+            dsPhanLoai = products[0].ds_phan_loai ? JSON.parse(products[0].ds_phan_loai) : [];
+          } catch (e) {}
+
+          let baseStock = products[0].ton_kho || 0;
+
+          if (history.phan_loai_ten) {
+            const optionIndex = dsPhanLoai.findIndex(pl => {
+              const label = [
+                ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => `Size: ${k.ten || k}`) : []),
+                ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => `Màu: ${m.ten || m}`) : []),
+                ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => `Chất liệu: ${c.ten || c}`) : [])
+              ].join(' - ');
+              return label === history.phan_loai_ten;
+            });
+            
+            if (optionIndex !== -1) {
+              const oldOptionStock = dsPhanLoai[optionIndex].ton_kho ? parseInt(dsPhanLoai[optionIndex].ton_kho, 10) : 0;
+              dsPhanLoai[optionIndex].ton_kho = Math.max(0, oldOptionStock - deductQty);
+            }
+          }
+          
+          baseStock = Math.max(0, baseStock - deductQty);
+          await execute('UPDATE SanPham SET ds_phan_loai = ?, ton_kho = ? WHERE id = ?', [JSON.stringify(dsPhanLoai), baseStock, id]);
+        }
+      }
+
+      await execute('DELETE FROM LichSuNhapHang WHERE id = ?', [historyId]);
+      await execute('COMMIT');
+      res.json({ message: 'Xóa lịch sử thành công' });
+    } catch (txErr) {
+      await execute('ROLLBACK');
+      throw txErr;
+    }
+  } catch (error) {
+    console.error('Lỗi xóa lịch sử nhập hàng:', error);
     res.status(500).json({ message: 'Lỗi server' });
   }
 };

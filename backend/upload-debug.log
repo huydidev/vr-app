@@ -105,3 +105,6 @@
 [2026-08-02T10:42:21.642Z] POST /api/upload - Bắt đầu xử lý multer
 [2026-08-02T10:42:21.645Z] Multer OK, body: {}, file: Screenshot 2026-05-20 102500.png
 [2026-08-02T10:42:21.645Z] Upload thành công: /uploads/Screenshot-2026-05-20-102500-1785667341643-769859137.png
+[2026-08-03T01:33:22.853Z] POST /api/upload - Bắt đầu xử lý multer
+[2026-08-03T01:33:22.880Z] Multer OK, body: {}, file: Gemini_Generated_Image_9u7ruf9u7ruf9u7r.png
+[2026-08-03T01:33:22.881Z] Upload thành công: /uploads/Gemini_Generated_Image_9u7ruf9u7ruf9u7r-1785720802859-47513999.png

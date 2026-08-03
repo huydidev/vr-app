@@ -26,7 +26,7 @@ export default function AdminLayout() {
   const getPageTitle = () => {
     switch (location.pathname) {
       case '/admin/products': return 'Quản lý Sản phẩm';
-      case '/admin/product-types': return 'Cấu trúc Hàng hoá';
+      case '/admin/product-types': return 'Danh mục Sản phẩm';
       case '/admin/orders': return 'Quản lý Đơn hàng';
       case '/admin/customers': return 'Quản lý Khách hàng';
       case '/admin/promotions': return 'Quản lý Khuyến mãi';
@@ -71,17 +71,19 @@ export default function AdminLayout() {
                     </NavLink>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <NavLink to="/admin/products" className={linkStyle}>
+                    <NavLink to="/admin/products" className={({ isActive }) => 
+                      cn(
+                        "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all w-full",
+                        isActive || location.pathname.startsWith('/admin/product-types')
+                          ? "bg-blue-100 text-blue-900 shadow-sm"
+                          : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                      )
+                    }>
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
                       Sản phẩm
                     </NavLink>
                   </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <NavLink to="/admin/product-types" className={linkStyle}>
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
-                      Cấu trúc (Dòng SP)
-                    </NavLink>
-                  </SidebarMenuItem>
+
                   <SidebarMenuItem>
                     <NavLink to="/admin/orders" className={linkStyle}>
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
