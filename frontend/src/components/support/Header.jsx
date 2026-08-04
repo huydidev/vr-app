@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { API_URL } from "../../config";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -21,6 +21,7 @@ export default function Header() {
   const [topBanner, setTopBanner] = useState("Miễn phí vận chuyển toàn quốc cho đơn hàng từ 5.000.000đ");
   const [cartCount, setCartCount] = useState(0);
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, token, logout } = useAuth();
 
   useEffect(() => {
@@ -170,9 +171,9 @@ export default function Header() {
               </div>
             </div>
 
-            <Link to="/san-pham" className="text-[15px] font-medium text-white hover:text-white/80 transition-colors py-2">Sản phẩm</Link>
-            <Link to="/khuyen-mai" className="text-[15px] font-bold text-[#1e3a8a] hover:text-[#1e3a8a]/80 transition-colors py-1.5 px-3 bg-white hover:bg-gray-100 rounded">Khuyến mãi</Link>
-            <Link to="/blog" className="text-[15px] font-medium text-white hover:text-white/80 transition-colors py-2">Tin tức</Link>
+            <Link to="/san-pham" className={`text-[15px] transition-colors py-1.5 px-3 rounded ${location.pathname.startsWith('/san-pham') ? 'font-bold bg-white text-[#1e3a8a]' : 'font-medium text-white hover:bg-white/20'}`}>Sản phẩm</Link>
+            <Link to="/khuyen-mai" className={`text-[15px] transition-colors py-1.5 px-3 rounded ${location.pathname.startsWith('/khuyen-mai') ? 'font-bold bg-white text-[#1e3a8a]' : 'font-medium text-white hover:bg-white/20'}`}>Khuyến mãi</Link>
+            <Link to="/blog" className={`text-[15px] transition-colors py-1.5 px-3 rounded ${location.pathname.startsWith('/blog') ? 'font-bold bg-white text-[#1e3a8a]' : 'font-medium text-white hover:bg-white/20'}`}>Tin tức</Link>
           </div>
 
           {/* Search Bar */}
@@ -299,7 +300,7 @@ export default function Header() {
 
           <Link
             to="/san-pham"
-            className="block p-3 font-medium text-slate-900 hover:bg-slate-50 rounded"
+            className={`block p-3 rounded ${location.pathname.startsWith('/san-pham') ? 'font-bold bg-blue-50 text-[#1e3a8a]' : 'font-medium text-slate-900 hover:bg-slate-50'}`}
             onClick={() => setIsMobileMenuOpen(false)}
           >
             Sản phẩm
@@ -307,7 +308,7 @@ export default function Header() {
           
           <Link
             to="/khuyen-mai"
-            className="block p-3 font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded"
+            className={`block p-3 rounded ${location.pathname.startsWith('/khuyen-mai') ? 'font-bold bg-blue-50 text-[#1e3a8a]' : 'font-medium text-slate-900 hover:bg-slate-50'}`}
             onClick={() => setIsMobileMenuOpen(false)}
           >
             Khuyến mãi
@@ -315,7 +316,7 @@ export default function Header() {
           
           <Link
             to="/blog"
-            className="block p-3 font-medium text-slate-900 hover:bg-slate-50 rounded"
+            className={`block p-3 rounded ${location.pathname.startsWith('/blog') ? 'font-bold bg-blue-50 text-[#1e3a8a]' : 'font-medium text-slate-900 hover:bg-slate-50'}`}
             onClick={() => setIsMobileMenuOpen(false)}
           >
             Tin tức
