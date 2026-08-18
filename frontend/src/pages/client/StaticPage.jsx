@@ -47,9 +47,9 @@ export default function StaticPage() {
       
       {/* Footer support prompt */}
       <div className="mt-16 text-center p-8 bg-blue-50 rounded-2xl border border-blue-100">
-        <p className="text-blue-800 font-medium mb-2">Bạn cần hỗ trợ thêm?</p>
-        <p className="text-blue-600/80 text-sm mb-6">Đội ngũ CSKH của chúng tôi luôn sẵn sàng 24/7</p>
-        <a href="tel:19001234" className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-2.5 rounded-full font-bold shadow-md hover:bg-blue-700 hover:shadow-lg transition-all">
+        <p className="text-[#1e3a8a] font-bold mb-2">Bạn cần hỗ trợ thêm?</p>
+        <p className="text-slate-600 text-sm mb-6">Đội ngũ CSKH của chúng tôi luôn sẵn sàng 24/7</p>
+        <a href="tel:19001234" className="inline-flex items-center gap-2 bg-[#1e3a8a] text-white px-6 py-2.5 rounded-full font-bold shadow-md hover:bg-[#172e6e] hover:shadow-lg transition-all">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
           Gọi Hotline 1900 1234
         </a>

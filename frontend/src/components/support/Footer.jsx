@@ -33,7 +33,7 @@ export default function Footer() {
         <div className="py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-blue-300/80">
           <div>&copy; 2026 Bản quyền thuộc về VR-Store. All rights reserved.</div>
           <div className="flex gap-6">
-            <a href="#" className="hover:text-white transition-colors uppercase font-medium tracking-wider">
+            {/* <a href="#" className="hover:text-white transition-colors uppercase font-medium tracking-wider">
               Facebook
             </a>
             <a href="#" className="hover:text-white transition-colors uppercase font-medium tracking-wider">
@@ -41,7 +41,8 @@ export default function Footer() {
             </a>
             <a href="#" className="hover:text-white transition-colors uppercase font-medium tracking-wider">
               Youtube
-            </a>
+            </a> */}
+            <div>Công ty thành viên trực thuộc tập đoàn Huy Hoàng</div>
           </div>
         </div>
       </div>

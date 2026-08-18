@@ -39,16 +39,63 @@ const getOrCreateCart = async (userId) => {
   return carts[0];
 };
 
+const resolveCartItemPrice = (item) => {
+  let price = Number(item.gia) || 0;
+  let dsPhanLoai = [];
+  try {
+    dsPhanLoai = item.ds_phan_loai ? (typeof item.ds_phan_loai === 'string' ? JSON.parse(item.ds_phan_loai) : item.ds_phan_loai) : [];
+  } catch (e) {
+    dsPhanLoai = [];
+  }
+
+  if (Array.isArray(dsPhanLoai) && dsPhanLoai.length > 0) {
+    if (item.phan_loai) {
+      const opt = dsPhanLoai.find(pl => {
+        const label = [
+          ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => k.ten || k) : []),
+          ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => m.ten || m) : []),
+          ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => c.ten || c) : [])
+        ].join(' - ');
+        const labelSizeColorMat = [
+          ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => `Size: ${k.ten || k}`) : []),
+          ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => `Màu: ${m.ten || m}`) : []),
+          ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => `Chất liệu: ${c.ten || c}`) : [])
+        ].join(' - ');
+        const clean = (s) => (s || '').toString().replace(/\s+/g, ' ').trim().toLowerCase();
+        const target = clean(item.phan_loai);
+        const c1 = clean(label);
+        const c2 = clean(labelSizeColorMat);
+        const c3 = clean(pl.ten);
+        return c1 === target || c2 === target || c3 === target || target.includes(c1) || c1.includes(target);
+      });
+
+      if (opt && Number(opt.gia) > 0) {
+        price = Number(opt.gia);
+      } else {
+        const pos = dsPhanLoai.map(x => Number(x.gia) || 0).filter(p => p > 0);
+        if (pos.length > 0 && price === 0) price = Math.min(...pos);
+      }
+    } else {
+      const pos = dsPhanLoai.map(x => Number(x.gia) || 0).filter(p => p > 0);
+      if (pos.length > 0 && price === 0) price = Math.min(...pos);
+    }
+  }
+  return price;
+};
+
 // Cập nhật tổng tiền của Giỏ hàng
 const updateCartTotal = async (cartId) => {
   const items = await query(`
-    SELECT c.so_luong, s.gia 
+    SELECT c.so_luong, c.phan_loai, s.gia, s.ds_phan_loai 
     FROM ChiTietGioHang c
     JOIN SanPham s ON c.san_pham_id = s.id
     WHERE c.gio_hang_id = ?
   `, [cartId]);
 
-  const total = items.reduce((sum, item) => sum + (item.so_luong * item.gia), 0);
+  const total = items.reduce((sum, item) => {
+    const price = resolveCartItemPrice(item);
+    return sum + (item.so_luong * price);
+  }, 0);
   await execute('UPDATE GioHang SET tong_tien = ?, thoi_gian_cap_nhat = CURRENT_TIMESTAMP WHERE id = ?', [total, cartId]);
 };
 
@@ -60,7 +107,7 @@ export const getCart = async (req, res) => {
 
     // Lấy chi tiết các sản phẩm trong giỏ
     const items = await query(`
-      SELECT c.id as cart_item_id, c.so_luong, c.phan_loai, s.id, s.ten, s.gia, s.hinh_anh_url, s.danh_muc,
+      SELECT c.id as cart_item_id, c.so_luong, c.phan_loai, s.id, s.ten, s.gia, s.hinh_anh_url, s.danh_muc, s.ds_phan_loai,
              (SELECT MAX(gia_ban_cu) FROM LichSuGia WHERE san_pham_id = s.id AND gia_ban_cu > s.gia) as gia_goc
       FROM ChiTietGioHang c
       JOIN SanPham s ON c.san_pham_id = s.id
@@ -68,10 +115,20 @@ export const getCart = async (req, res) => {
       ORDER BY c.thoi_gian_them DESC
     `, [cart.id]);
 
+    const enrichedItems = items.map(item => {
+      const price = resolveCartItemPrice(item);
+      return {
+        ...item,
+        gia: price
+      };
+    });
+
+    const totalComputed = enrichedItems.reduce((sum, item) => sum + (item.so_luong * item.gia), 0);
+
     res.json({
       cartId: cart.id,
-      tong_tien: cart.tong_tien,
-      items: items
+      tong_tien: totalComputed,
+      items: enrichedItems
     });
   } catch (error) {
     console.error('Lỗi lấy giỏ hàng:', error);

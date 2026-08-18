@@ -59,7 +59,7 @@ export default function ProductDetail() {
   const [showQR, setShowQR] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
-  
+
   const AR_COLORS = [
     { name: 'Mặc định', value: null },
     { name: 'Đỏ Ruby', value: '#991b1b' },
@@ -101,22 +101,22 @@ export default function ProductDetail() {
 
   const activeVariant = useMemo(() => {
     if (!product || !product.ds_phan_loai || product.ds_phan_loai.length === 0) return null;
-    
+
     return product.ds_phan_loai.find(cfg => {
       const matchSize = sizes.length === 0 || (cfg.kich_thuoc?.some(k => k.id === selectedSize?.id) ?? false) || (!cfg.kich_thuoc?.length);
       const matchColor = colors.length === 0 || (cfg.mau_sac?.some(m => m.id === selectedVarColor?.id) ?? false) || (!cfg.mau_sac?.length);
       const matchMaterial = materials.length === 0 || (cfg.chat_lieu?.some(c => c.id === selectedMaterial?.id) ?? false) || (!cfg.chat_lieu?.length);
-      
+
       return matchSize && matchColor && matchMaterial;
     });
   }, [product, sizes, colors, materials, selectedSize, selectedVarColor, selectedMaterial]);
 
   const { availableColorsForSize, availableMaterialsForSize } = useMemo(() => {
     if (!product || !product.ds_phan_loai || product.ds_phan_loai.length === 0) return { availableColorsForSize: [], availableMaterialsForSize: [] };
-    
+
     const cMap = new Map();
     const mMap = new Map();
-    
+
     product.ds_phan_loai.forEach(cfg => {
       const hasSize = !cfg.kich_thuoc?.length || cfg.kich_thuoc.some(k => k.id === selectedSize?.id);
       if (hasSize) {
@@ -124,7 +124,7 @@ export default function ProductDetail() {
         cfg.chat_lieu?.forEach(c => { if (c.id && !mMap.has(c.id)) mMap.set(c.id, c); });
       }
     });
-    
+
     return {
       availableColorsForSize: Array.from(cMap.values()),
       availableMaterialsForSize: Array.from(mMap.values())
@@ -134,7 +134,7 @@ export default function ProductDetail() {
   const displayPrice = activeVariant ? Number(activeVariant.gia) : (product?.gia || 0);
   const displayStock = activeVariant ? Number(activeVariant.ton_kho) : (product?.ton_kho || 0);
   const promoPercent = product?.phan_tram_giam_gia || 0;
-  
+
   let displayPromoPrice = null;
   if (promoPercent > 0) {
     if (displayPrice === product?.gia && product?.gia_khuyen_mai) {
@@ -248,13 +248,13 @@ export default function ProductDetail() {
 
       {/* Split Screen Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-        
+
         {/* Left: 3D Viewer (Sticky) */}
         <div className="lg:col-span-7 relative">
           <div className="sticky top-24 space-y-4">
             <div className="relative w-full aspect-square lg:aspect-[4/3] rounded-md overflow-hidden border border-gray-200 bg-gray-50">
               <div className="relative z-10 w-full h-full">
-                <ViewerPanel mode={mode} product={{...product, hinh_anh_url: selectedImage || product.hinh_anh_url}} color={selectedColor} onAddToCart={handleAddToCart} />
+                <ViewerPanel mode={mode} product={{ ...product, hinh_anh_url: selectedImage || product.hinh_anh_url }} color={selectedColor} onAddToCart={handleAddToCart} />
               </div>
 
               {/* 3D Color Configurator bên trong khung ảnh (Góc dưới giữa) */}
@@ -279,7 +279,7 @@ export default function ProductDetail() {
                 <div className="absolute bottom-4 left-0 right-0 z-30 flex justify-center gap-2 overflow-x-auto px-4 scrollbar-hide">
                   <div className="flex gap-2 p-2 bg-white/60 backdrop-blur-md rounded-xl border border-white/50 shadow-sm">
                     {product.hinh_anh_url && (
-                      <button 
+                      <button
                         onClick={() => setSelectedImage(product.hinh_anh_url)}
                         className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${(!selectedImage || selectedImage === product.hinh_anh_url) ? 'border-blue-600 shadow-md scale-105' : 'border-transparent opacity-80 hover:opacity-100'}`}
                       >
@@ -287,7 +287,7 @@ export default function ProductDetail() {
                       </button>
                     )}
                     {product.ds_hinh_anh && product.ds_hinh_anh.map((url, idx) => (
-                      <button 
+                      <button
                         key={idx}
                         onClick={() => setSelectedImage(url)}
                         className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${selectedImage === url ? 'border-blue-600 shadow-md scale-105' : 'border-transparent opacity-80 hover:opacity-100'}`}
@@ -315,16 +315,16 @@ export default function ProductDetail() {
             <div className="bg-white p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center" onClick={e => e.stopPropagation()}>
               <h3 className="text-xl font-bold text-slate-900 mb-2">Trải nghiệm AR</h3>
               <p className="text-sm text-slate-500 mb-6">Sử dụng camera điện thoại quét mã QR bên dưới để xem mô hình 3D trong không gian thực của bạn.</p>
-              
+
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 inline-block mb-6">
-                <img 
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(window.location.href)}`} 
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(window.location.href)}`}
                   alt="QR Code"
                   className="w-48 h-48 mix-blend-multiply"
                 />
               </div>
-              
-              <button 
+
+              <button
                 onClick={() => setShowQR(false)}
                 className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors"
               >
@@ -340,17 +340,23 @@ export default function ProductDetail() {
             <div className="inline-flex items-center px-3 py-1 rounded bg-gray-100 text-gray-700 text-xs font-bold uppercase tracking-wide w-fit">
               {product.danh_muc}
             </div>
+            {product.bao_hanh > 0 && (
+              <div className="inline-flex items-center px-3 py-1 rounded border border-blue-200 bg-blue-50 text-[#1e3a8a] text-xs font-bold uppercase tracking-wide w-fit">
+                <svg className="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                Bảo hành {product.bao_hanh >= 12 && product.bao_hanh % 12 === 0 ? `${product.bao_hanh / 12} năm` : `${product.bao_hanh} tháng`}
+              </div>
+            )}
             {product.phan_tram_giam_gia && (
               <div className="inline-flex items-center px-3 py-1 rounded bg-blue-600 text-white text-xs font-bold uppercase tracking-wide w-fit shadow-sm">
                 SALE {product.phan_tram_giam_gia}%
               </div>
             )}
           </div>
-          
+
           <h1 className="text-3xl md:text-4xl font-bold text-slate-900 tracking-tight leading-tight mb-4">
             {product.ten}
           </h1>
-          
+
           <div className="flex flex-col mb-8 pb-6 border-b border-gray-200">
             {displayPromoPrice ? (
               <div className="flex flex-col">
@@ -376,7 +382,7 @@ export default function ProductDetail() {
               </span>
             )}
           </div>
-          
+
           {/* Các tùy chọn (Kích thước & Màu sắc & Vật liệu động) */}
           <div className="flex flex-col gap-5 mb-8">
             {sizes.length > 0 && (
@@ -384,8 +390,8 @@ export default function ProductDetail() {
                 <h4 className="text-sm font-bold text-slate-900 mb-2 uppercase tracking-wide">Kích thước</h4>
                 <div className="flex flex-wrap gap-2">
                   {sizes.map(s => (
-                    <button 
-                      key={s.id} 
+                    <button
+                      key={s.id}
                       onClick={() => setSelectedSize(s)}
                       className={`px-4 py-2 text-sm font-medium border-2 rounded-lg transition-colors ${selectedSize?.id === s.id ? 'border-[#1e3a8a] text-[#1e3a8a] bg-blue-50 shadow-sm' : 'border-gray-200 text-gray-500 hover:border-[#1e3a8a] hover:text-[#1e3a8a]'}`}
                     >
@@ -395,7 +401,7 @@ export default function ProductDetail() {
                 </div>
               </div>
             )}
-            
+
             {colors.length > 0 && (
               <div>
                 <h4 className="text-sm font-bold text-slate-900 mb-2 uppercase tracking-wide">Màu sắc</h4>
@@ -403,13 +409,13 @@ export default function ProductDetail() {
                   {colors.map(c => {
                     const isHex = c.gia_tri && c.gia_tri.startsWith('#');
                     return (
-                      <button 
-                        key={c.id} 
+                      <button
+                        key={c.id}
                         onClick={() => setSelectedVarColor(c)}
                         title={c.ten}
                         className={`group relative flex items-center justify-center rounded-full transition-all ${selectedVarColor?.id === c.id ? 'ring-2 ring-offset-2 ring-[#1e3a8a] scale-110 shadow-md' : 'ring-1 ring-gray-300 hover:ring-gray-400 hover:scale-105'}`}
-                        style={{ 
-                          width: isHex ? '36px' : 'auto', 
+                        style={{
+                          width: isHex ? '36px' : 'auto',
                           height: isHex ? '36px' : 'auto',
                           padding: isHex ? '0' : '8px 16px',
                           backgroundColor: isHex ? c.gia_tri : '#f8fafc'
@@ -431,8 +437,8 @@ export default function ProductDetail() {
                 <h4 className="text-sm font-bold text-slate-900 mb-2 uppercase tracking-wide">Vật liệu</h4>
                 <div className="flex flex-wrap gap-2">
                   {materials.map(m => (
-                    <button 
-                      key={m.id} 
+                    <button
+                      key={m.id}
                       onClick={() => setSelectedMaterial(m)}
                       className={`px-4 py-2 text-sm font-medium border-2 rounded-lg transition-colors ${selectedMaterial?.id === m.id ? 'border-[#1e3a8a] text-[#1e3a8a] bg-blue-50 shadow-sm' : 'border-gray-200 text-gray-500 hover:border-[#1e3a8a] hover:text-[#1e3a8a]'}`}
                     >
@@ -491,7 +497,10 @@ export default function ProductDetail() {
           Mô tả sản phẩm
         </h3>
         <div className="ql-editor p-0 text-slate-600 leading-relaxed"
-          dangerouslySetInnerHTML={{ __html: product.mo_ta || "<p>Thiết kế hiện đại, chất liệu cao cấp mang lại vẻ đẹp vượt thời gian cho không gian sống của bạn.</p>" }}
+          dangerouslySetInnerHTML={{ 
+            __html: (product.mo_ta || "<p>Thiết kế hiện đại, chất liệu cao cấp mang lại vẻ đẹp vượt thời gian cho không gian sống của bạn.</p>")
+                    .replace(/src="([^"]*?)\/uploads\//g, `src="${API_URL}/uploads/`) 
+          }}
         />
       </div>
 

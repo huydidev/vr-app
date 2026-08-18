@@ -48,4 +48,32 @@ router.post('/', authMiddleware, (req, res, next) => {
   }
 });
 
+// API Upload file cho Khách hàng (Không yêu cầu Admin)
+router.post('/customer', authMiddleware, (req, res, next) => {
+  upload.single('file')(req, res, (err) => {
+    if (err instanceof multer.MulterError) {
+      return res.status(400).json({ message: `Lỗi upload: ${err.message}` });
+    } else if (err) {
+      return res.status(400).json({ message: err.message });
+    }
+    next();
+  });
+}, (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: 'Vui lòng chọn một file' });
+    }
+
+    const fileUrl = `/uploads/${req.file.filename}`;
+    
+    res.status(200).json({ 
+      message: 'Upload thành công',
+      url: fileUrl 
+    });
+  } catch (error) {
+    console.error('Lỗi upload route customer:', error);
+    res.status(500).json({ message: 'Lỗi server khi tải file' });
+  }
+});
+
 export default router;

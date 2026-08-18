@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { query, execute } from '../config/db.js';
+import { sendSystemMessage } from './chatController.js';
 
 // POST /api/orders
 // Tạo đơn hàng mới từ giỏ hàng hiện tại
@@ -36,7 +37,7 @@ export const createOrder = async (req, res) => {
     // Kiểm tra xem giỏ có sản phẩm được chọn không
     const placeholders = selected_items.map(() => '?').join(',');
     const cartItems = await query(`
-      SELECT c.*, s.gia as base_gia_ban, s.gia_nhap as base_gia_nhap, s.ton_kho as base_ton_kho, s.ds_phan_loai, s.danh_muc 
+      SELECT c.*, s.gia as base_gia_ban, s.gia_nhap as base_gia_nhap, s.ton_kho as base_ton_kho, s.ds_phan_loai, s.danh_muc, s.bao_hanh 
       FROM ChiTietGioHang c
       JOIN SanPham s ON c.san_pham_id = s.id
       WHERE c.gio_hang_id = ? AND c.id IN (${placeholders})
@@ -113,8 +114,8 @@ export const createOrder = async (req, res) => {
       }
     }
 
-    // Cộng thêm phí vận chuyển 30k
-    const PHI_VAN_CHUYEN = 30000;
+    // Miễn phí vận chuyển (0k)
+    const PHI_VAN_CHUYEN = 0;
     tong_tien_cuoi += PHI_VAN_CHUYEN;
 
     // 3. Tạo UUID cho Địa chỉ và Đơn hàng
@@ -147,15 +148,19 @@ export const createOrder = async (req, res) => {
           dsPhanLoai = item.ds_phan_loai ? JSON.parse(item.ds_phan_loai) : [];
         } catch (e) {}
 
+        let matchedVariantLabel = '';
+        
         // Trừ tồn kho trong bảng SanPham
         if (item.phan_loai) {
+          const selectedOptions = item.phan_loai.split(' - ').map(opt => opt.replace(/^(Size|Màu|Chất liệu):\s*/i, '').trim());
+          
           const optionIndex = dsPhanLoai.findIndex(pl => {
-            const label = [
-              ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => `Size: ${k.ten || k}`) : []),
-              ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => `Màu: ${m.ten || m}`) : []),
-              ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => `Chất liệu: ${c.ten || c}`) : [])
-            ].join(' - ');
-            return label === item.phan_loai;
+            const variantOptions = [
+              ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => k.ten || k) : []),
+              ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => m.ten || m) : []),
+              ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => c.ten || c) : [])
+            ];
+            return selectedOptions.every(opt => variantOptions.includes(opt));
           });
           
           if (optionIndex !== -1) {
@@ -163,6 +168,12 @@ export const createOrder = async (req, res) => {
                throw new Error(`Cấu hình ${item.phan_loai} không đủ tồn kho`);
             }
             dsPhanLoai[optionIndex].ton_kho = parseInt(dsPhanLoai[optionIndex].ton_kho, 10) - requiredQty;
+            
+            matchedVariantLabel = [
+              ...(Array.isArray(dsPhanLoai[optionIndex].kich_thuoc) ? dsPhanLoai[optionIndex].kich_thuoc.map(k => k.ten || k) : []),
+              ...(Array.isArray(dsPhanLoai[optionIndex].mau_sac) ? dsPhanLoai[optionIndex].mau_sac.map(m => m.ten || m) : []),
+              ...(Array.isArray(dsPhanLoai[optionIndex].chat_lieu) ? dsPhanLoai[optionIndex].chat_lieu.map(c => c.ten || c) : [])
+            ].join(' - ');
           } else {
              throw new Error(`Không tìm thấy cấu hình ${item.phan_loai}`);
           }
@@ -175,7 +186,7 @@ export const createOrder = async (req, res) => {
         await execute('UPDATE SanPham SET ton_kho = ton_kho - ?, ds_phan_loai = ? WHERE id = ?', [requiredQty, JSON.stringify(dsPhanLoai), item.san_pham_id]);
 
         // Tính toán cost bằng FIFO
-        const batches = await query('SELECT * FROM LichSuNhapHang WHERE san_pham_id = ? AND (phan_loai_ten = ? OR phan_loai_ten = "" OR phan_loai_ten IS NULL) AND so_luong_con_lai > 0 ORDER BY thoi_gian ASC', [item.san_pham_id, item.phan_loai || '']);
+        const batches = await query('SELECT * FROM LichSuNhapHang WHERE san_pham_id = ? AND (phan_loai_ten = ? OR phan_loai_ten = "" OR phan_loai_ten IS NULL) AND so_luong_con_lai > 0 ORDER BY thoi_gian ASC', [item.san_pham_id, matchedVariantLabel]);
         
         let remainingQtyToDeduct = requiredQty;
         let totalCost = 0;
@@ -205,6 +216,39 @@ export const createOrder = async (req, res) => {
           INSERT INTO ChiTietDonHang (don_hang_id, san_pham_id, phan_loai, so_luong, gia_luc_mua, gia_nhap_luc_mua)
           VALUES (?, ?, ?, ?, ?, ?)
         `, [donHangId, item.san_pham_id, item.phan_loai || '', requiredQty, item.gia_ban, avgGiaNhap]);
+        
+        // 5.5. Sinh mã bảo hành cá thể nếu sản phẩm có bảo hành
+        if (item.bao_hanh > 0) {
+          // Lấy N mã chưa bán từ sanphamcuthe
+          const availableSerials = await query(`
+            SELECT ma FROM sanphamcuthe 
+            WHERE san_pham_id = ? 
+            AND ma NOT IN (SELECT id FROM BaoHanh)
+            LIMIT ?
+          `, [item.san_pham_id, requiredQty]);
+          
+          if (availableSerials.length < requiredQty) {
+            // Tự động sinh thêm mã cá thể nếu quản trị viên chỉnh sửa tồn kho trực tiếp
+            const missingQty = requiredQty - availableSerials.length;
+            const timestamp = new Date().getTime();
+            for (let i = 0; i < missingQty; i++) {
+              const maCaThe = `${item.san_pham_id}-AUTO-${timestamp}-${(i + 1).toString().padStart(3, '0')}`;
+              await execute(
+                'INSERT INTO sanphamcuthe (ma, san_pham_id) VALUES (?, ?)',
+                [maCaThe, item.san_pham_id]
+              );
+              availableSerials.push({ ma: maCaThe });
+            }
+          }
+
+          for (let i = 0; i < requiredQty; i++) {
+            const maBaoHanh = availableSerials[i].ma;
+            await execute(`
+              INSERT INTO BaoHanh (id, don_hang_id, san_pham_id, phan_loai, thoi_han_thang)
+              VALUES (?, ?, ?, ?, ?)
+            `, [maBaoHanh, donHangId, item.san_pham_id, item.phan_loai || '', item.bao_hanh]);
+          }
+        }
       }
       
       // 5.6 Trừ số lượng mã khuyến mãi (nếu có)
@@ -227,6 +271,15 @@ export const createOrder = async (req, res) => {
       await execute('UPDATE GioHang SET tong_tien = ? WHERE id = ?', [newCartTotal, cart.id]);
 
       await execute('COMMIT');
+
+      // Ghi nhận vào chat
+      await sendSystemMessage(
+        userId,
+        'SYSTEM',
+        'ORDER',
+        `Đơn hàng mới #${donHangId.split('-')[0].toUpperCase()} - Tổng tiền: ${tong_tien_cuoi.toLocaleString('vi-VN')} đ`,
+        { don_hang_id: donHangId, tong_tien: tong_tien_cuoi, trang_thai: 1 }
+      );
       
       res.status(201).json({ message: 'Đặt hàng thành công', orderId: donHangId });
     } catch (txErr) {
@@ -235,8 +288,10 @@ export const createOrder = async (req, res) => {
     }
   } catch (error) {
     console.error('Lỗi tạo đơn hàng:', error);
-    if (error.message.includes('không đủ số lượng')) {
-      return res.status(400).json({ message: error.message });
+    if (error.message.includes('không đủ') || error.message.includes('tồn kho') || error.message.includes('Cấu hình')) {
+      return res.status(400).json({ 
+        message: 'Sản phẩm hiện không đủ số lượng trong kho. Bạn vui lòng liên hệ với bộ phận hỗ trợ (trong mục Tin Nhắn Hỗ Trợ) để được hỗ trợ xử lý và đặt hàng nhé!' 
+      });
     }
     res.status(500).json({ message: 'Lỗi server khi đặt hàng' });
   }
@@ -252,7 +307,7 @@ export const getMyOrders = async (req, res) => {
     const orders = await query(`
       SELECT 
         d.id, d.tong_tien, d.phuong_thuc_thanh_toan, d.trang_thai, d.thoi_gian_tao,
-        dc.nguoi_nhan, dc.so_dien_thoai, dc.so_nha_ten_duong
+        dc.nguoi_nhan, dc.so_dien_thoai, dc.so_nha_ten_duong, dc.phuong_xa, dc.quan_huyen, dc.tinh_thanh
       FROM DonHang d
       JOIN DiaChi dc ON d.dia_chi_id = dc.id
       WHERE d.nguoi_dung_id = ?
@@ -296,7 +351,7 @@ export const getAllOrders = async (req, res) => {
     const orders = await query(`
       SELECT 
         d.id, d.tong_tien, d.phuong_thuc_thanh_toan, d.trang_thai, d.thoi_gian_tao,
-        dc.nguoi_nhan, dc.so_dien_thoai, dc.so_nha_ten_duong,
+        dc.nguoi_nhan, dc.so_dien_thoai, dc.so_nha_ten_duong, dc.phuong_xa, dc.quan_huyen, dc.tinh_thanh,
         nd.ho_ten as ten_nguoi_dung
       FROM DonHang d
       JOIN DiaChi dc ON d.dia_chi_id = dc.id
@@ -320,16 +375,40 @@ export const getOrdersByUser = async (req, res) => {
     const { userId } = req.params;
     const orders = await query(`
       SELECT 
-        d.id, d.tong_tien, d.phuong_thuc_thanh_toan, d.trang_thai, d.thoi_gian_tao,
-        dc.nguoi_nhan, dc.so_dien_thoai
-      FROM DonHang d
-      JOIN DiaChi dc ON d.dia_chi_id = dc.id
-      WHERE d.nguoi_dung_id = ?
-      ORDER BY d.thoi_gian_tao DESC
+        dh.*, 
+        dc.nguoi_nhan, dc.so_dien_thoai, dc.so_nha_ten_duong, dc.phuong_xa, dc.quan_huyen, dc.tinh_thanh
+      FROM DonHang dh
+      JOIN DiaChi dc ON dh.dia_chi_id = dc.id
+      WHERE dh.nguoi_dung_id = ?
+      ORDER BY dh.thoi_gian_tao DESC
     `, [userId]);
+
     res.json(orders);
   } catch (error) {
-    console.error('Lỗi lấy đơn hàng theo user:', error);
+    console.error('Lỗi lấy danh sách đơn hàng:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
+export const getMyWarranties = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const warranties = await query(`
+      SELECT 
+        b.id as ma_bao_hanh, b.don_hang_id, b.san_pham_id, b.phan_loai, 
+        b.ngay_mua, b.ngay_kich_hoat, b.thoi_han_thang,
+        s.ten as san_pham_ten, s.hinh_anh_url,
+        d.trang_thai as trang_thai_don_hang
+      FROM BaoHanh b
+      JOIN SanPham s ON b.san_pham_id = s.id
+      JOIN DonHang d ON b.don_hang_id = d.id
+      WHERE d.nguoi_dung_id = ? AND d.trang_thai != 4
+      ORDER BY b.ngay_mua DESC
+    `, [userId]);
+
+    res.json(warranties);
+  } catch (error) {
+    console.error('Lỗi lấy danh sách bảo hành:', error);
     res.status(500).json({ message: 'Lỗi server' });
   }
 };
@@ -348,12 +427,115 @@ export const updateOrderStatus = async (req, res) => {
       return res.status(400).json({ message: 'Trạng thái không hợp lệ' });
     }
 
-    const orders = await query('SELECT id FROM DonHang WHERE id = ?', [id]);
+    const orders = await query('SELECT * FROM DonHang WHERE id = ?', [id]);
     if (orders.length === 0) {
       return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
     }
 
-    await execute('UPDATE DonHang SET trang_thai = ? WHERE id = ?', [trang_thai, id]);
+    const currentStatus = Number(orders[0].trang_thai);
+    
+    // Nếu chuyển từ trạng thái khác sang Đã hủy (4) -> HỒI PHỤC KHO
+    if (trang_thai === 4 && currentStatus !== 4) {
+      await execute('BEGIN EXCLUSIVE TRANSACTION');
+      try {
+        const orderItems = await query('SELECT * FROM ChiTietDonHang WHERE don_hang_id = ?', [id]);
+        for (const item of orderItems) {
+          const qty = Number(item.so_luong) || 0;
+          if (qty <= 0) continue;
+
+          // 1. Phục hồi tồn kho trong SanPham và ds_phan_loai
+          const spList = await query('SELECT * FROM SanPham WHERE id = ?', [item.san_pham_id]);
+          if (spList.length > 0) {
+            let sp = spList[0];
+            let dsPhanLoai = [];
+            try {
+              dsPhanLoai = sp.ds_phan_loai ? (typeof sp.ds_phan_loai === 'string' ? JSON.parse(sp.ds_phan_loai) : sp.ds_phan_loai) : [];
+            } catch (e) {
+              dsPhanLoai = [];
+            }
+
+            if (Array.isArray(dsPhanLoai) && dsPhanLoai.length > 0 && item.phan_loai) {
+              const optIndex = dsPhanLoai.findIndex(pl => {
+                const label = [
+                  ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => k.ten || k) : []),
+                  ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => m.ten || m) : []),
+                  ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => c.ten || c) : [])
+                ].join(' - ');
+                const labelSizeColorMat = [
+                  ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => `Size: ${k.ten || k}`) : []),
+                  ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => `Màu: ${m.ten || m}`) : []),
+                  ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => `Chất liệu: ${c.ten || c}`) : [])
+                ].join(' - ');
+                const clean = (s) => (s || '').toString().replace(/\s+/g, ' ').trim().toLowerCase();
+                const target = clean(item.phan_loai);
+                const c1 = clean(label);
+                const c2 = clean(labelSizeColorMat);
+                const c3 = clean(pl.ten);
+                return c1 === target || c2 === target || c3 === target || target.includes(c1) || c1.includes(target);
+              });
+
+              if (optIndex !== -1) {
+                dsPhanLoai[optIndex].ton_kho = (Number(dsPhanLoai[optIndex].ton_kho) || 0) + qty;
+              }
+            }
+
+            await execute(
+              'UPDATE SanPham SET ton_kho = ton_kho + ?, ds_phan_loai = ? WHERE id = ?',
+              [qty, JSON.stringify(dsPhanLoai), item.san_pham_id]
+            );
+          }
+
+          // 2. Phục hồi FIFO trong LichSuNhapHang (cộng trả vào lô hàng mới nhất)
+          const batches = await query(
+            'SELECT * FROM LichSuNhapHang WHERE san_pham_id = ? AND (phan_loai_ten = ? OR phan_loai_ten = "" OR phan_loai_ten IS NULL) ORDER BY thoi_gian DESC',
+            [item.san_pham_id, item.phan_loai || '']
+          );
+          if (batches.length > 0) {
+            let remainToRestore = qty;
+            for (let b of batches) {
+              if (remainToRestore <= 0) break;
+              const maxRestore = (Number(b.so_luong) || 0) - (Number(b.so_luong_con_lai) || 0);
+              if (maxRestore > 0) {
+                const addQty = Math.min(remainToRestore, maxRestore);
+                await execute(
+                  'UPDATE LichSuNhapHang SET so_luong_con_lai = so_luong_con_lai + ? WHERE id = ?',
+                  [addQty, b.id]
+                );
+                remainToRestore -= addQty;
+              }
+            }
+            if (remainToRestore > 0) {
+              await execute(
+                'UPDATE LichSuNhapHang SET so_luong_con_lai = so_luong_con_lai + ? WHERE id = ?',
+                [remainToRestore, batches[0].id]
+              );
+            }
+          }
+        }
+
+        await execute('UPDATE DonHang SET trang_thai = ? WHERE id = ?', [trang_thai, id]);
+        await execute('COMMIT');
+      } catch (txErr) {
+        await execute('ROLLBACK');
+        throw txErr;
+      }
+    } else {
+      await execute('UPDATE DonHang SET trang_thai = ? WHERE id = ?', [trang_thai, id]);
+    }
+    
+    // Kích hoạt bảo hành nếu trạng thái là Hoàn tất (3)
+    if (trang_thai === 3) {
+      await execute('UPDATE BaoHanh SET ngay_kich_hoat = CURRENT_TIMESTAMP WHERE don_hang_id = ? AND ngay_kich_hoat IS NULL', [id]);
+    }
+    
+    const statusText = Number(trang_thai) === 4 ? 'Đã hủy' : Number(trang_thai) === 3 ? 'Hoàn tất' : Number(trang_thai) === 2 ? 'Đang giao' : 'Chờ xác nhận';
+    await sendSystemMessage(
+      orders[0].nguoi_dung_id,
+      'ADMIN',
+      'ORDER',
+      `Admin cập nhật đơn hàng #${id.split('-')[0].toUpperCase()} - Trạng thái: ${statusText}`,
+      { don_hang_id: id, trang_thai: Number(trang_thai), tong_tien: orders[0].tong_tien }
+    );
     
     res.json({ message: 'Cập nhật trạng thái thành công' });
   } catch (error) {
@@ -642,6 +824,20 @@ export const getOrderById = async (req, res) => {
       JOIN SanPham s ON c.san_pham_id = s.id
       WHERE c.don_hang_id = ?
     `, [id]);
+
+    const warranties = await query(`
+      SELECT id, san_pham_id, phan_loai 
+      FROM BaoHanh 
+      WHERE don_hang_id = ?
+    `, [id]);
+
+    items.forEach(item => {
+      const matchedWarranties = warranties.filter(w => 
+        w.san_pham_id === item.san_pham_id && 
+        (w.phan_loai || '') === (item.phan_loai || '')
+      );
+      item.ma_bao_hanh_list = matchedWarranties.map(w => w.id);
+    });
 
     order.items = items;
 

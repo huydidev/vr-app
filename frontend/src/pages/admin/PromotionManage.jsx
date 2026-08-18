@@ -34,7 +34,7 @@ export default function PromotionManage() {
   const [promotions, setPromotions] = useState([]);
   const [loading, setLoading] = useState(true);
   const { token } = useAuth();
-  
+
   const [showForm, setShowForm] = useState(false);
   const [showEditorModal, setShowEditorModal] = useState(false);
   const [formData, setFormData] = useState({ id: '', ma_code: '', giam_gia: '', ngay_bat_dau: '', ngay_het_han: '', ap_dung_cho_danh_muc: '', noi_dung: '', so_luong: '', giam_toi_da: '', dieu_kien_don_hang: '', dieu_kien_san_pham: '', kieu_khuyen_mai: 'CODE', hinh_anh_url: '', vi_tri_hinh_anh: 'top' });
@@ -101,7 +101,7 @@ export default function PromotionManage() {
       });
 
       quillInstance.current.on('text-change', () => {
-        setFormData(prev => ({...prev, noi_dung: quillInstance.current.root.innerHTML}));
+        setFormData(prev => ({ ...prev, noi_dung: quillInstance.current.root.innerHTML }));
       });
     }
 
@@ -190,16 +190,16 @@ export default function PromotionManage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    
+
     // Normalize image URLs before saving to DB
     const finalNoiDung = formData.noi_dung ? formData.noi_dung.replace(new RegExp(API_URL, 'g'), '') : '';
-    
+
     try {
       const isEdit = Boolean(formData.id);
-      const url = isEdit 
+      const url = isEdit
         ? `${API_URL}/api/promotions/${formData.id}`
         : `${API_URL}/api/promotions`;
-        
+
       const res = await fetch(url, {
         method: isEdit ? 'PUT' : 'POST',
         headers: {
@@ -242,17 +242,17 @@ export default function PromotionManage() {
   const counts = useMemo(() => {
     return {
       all: promotions.length,
-      active: promotions.filter(p => new Date(p.ngay_het_han) >= new Date(new Date().setHours(0,0,0,0))).length,
-      inactive: promotions.filter(p => new Date(p.ngay_het_han) < new Date(new Date().setHours(0,0,0,0))).length
+      active: promotions.filter(p => new Date(p.ngay_het_han) >= new Date(new Date().setHours(0, 0, 0, 0))).length,
+      inactive: promotions.filter(p => new Date(p.ngay_het_han) < new Date(new Date().setHours(0, 0, 0, 0))).length
     };
   }, [promotions]);
 
   const filteredPromotions = useMemo(() => {
     return promotions.filter(p => {
-      const isExpired = new Date(p.ngay_het_han) < new Date(new Date().setHours(0,0,0,0));
-      
-      const matchesSearch = p.ma_code?.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                            p.ap_dung_cho_danh_muc?.toLowerCase().includes(searchQuery.toLowerCase());
+      const isExpired = new Date(p.ngay_het_han) < new Date(new Date().setHours(0, 0, 0, 0));
+
+      const matchesSearch = p.ma_code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.ap_dung_cho_danh_muc?.toLowerCase().includes(searchQuery.toLowerCase());
 
       if (searchQuery && !matchesSearch) return false;
       if (filterStatus === 'ACTIVE') return !isExpired;
@@ -275,7 +275,7 @@ export default function PromotionManage() {
             Hết hạn <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${filterStatus === 'INACTIVE' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'}`}>{counts.inactive}</span>
           </button>
         </div>
-        
+
         <div className="flex gap-3 w-full md:w-auto shrink-0">
           <div className="relative w-full md:w-72 shrink-0">
             <input
@@ -290,7 +290,7 @@ export default function PromotionManage() {
             </svg>
           </div>
           {!showForm && (
-            <button 
+            <button
               onClick={() => {
                 setFormData({ id: '', ma_code: '', giam_gia: '', ngay_bat_dau: '', ngay_het_han: '', ap_dung_cho_danh_muc: '', noi_dung: '', so_luong: '', giam_toi_da: '', kieu_khuyen_mai: 'CODE', dieu_kien_don_hang: '', dieu_kien_san_pham: '', hinh_anh_url: '', vi_tri_hinh_anh: 'top' });
                 setShowForm(true);
@@ -308,7 +308,7 @@ export default function PromotionManage() {
           <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-xl border border-slate-200 w-[90vw] h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
             <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
               <h2 className="text-xl font-bold text-[#1e3a8a] uppercase tracking-wide">{formData.id ? 'Sửa Khuyến Mãi' : 'Thêm Khuyến Mãi Mới'}</h2>
-              <button 
+              <button
                 type="button"
                 onClick={() => setShowForm(false)}
                 className="text-slate-400 hover:text-slate-600 bg-white p-1.5 rounded-full shadow-sm transition-colors hover:bg-slate-100 border border-slate-200"
@@ -316,61 +316,61 @@ export default function PromotionManage() {
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
-            
+
             <div className="p-6 flex-1 overflow-y-auto bg-slate-50/50">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-                
+
                 {/* CỘT 1: THÔNG TIN CƠ BẢN */}
                 <div className="flex flex-col gap-5">
                   <h3 className="text-base font-bold text-slate-800 border-b border-slate-200 pb-2">Thông tin cơ bản</h3>
-                  
+
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium text-slate-700">Mã Code (Trống = Tự tạo)</label>
-                    <input type="text" value={formData.ma_code} onChange={e => setFormData({...formData, ma_code: e.target.value.toUpperCase()})} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm disabled:opacity-50" placeholder="VD: SUMMER20" />
+                    <input type="text" value={formData.ma_code} onChange={e => setFormData({ ...formData, ma_code: e.target.value.toUpperCase() })} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm disabled:opacity-50" placeholder="VD: SUMMER20" />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium text-slate-700">Giảm giá (%) *</label>
-                    <input type="number" min="1" max="100" value={formData.giam_gia} onChange={e => setFormData({...formData, giam_gia: e.target.value})} required className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" placeholder="10" />
+                    <input type="number" min="1" max="100" value={formData.giam_gia} onChange={e => setFormData({ ...formData, giam_gia: e.target.value })} required className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" placeholder="10" />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium text-slate-700">Số lượng (Trống = Vô hạn)</label>
-                    <input type="number" min="0" value={formData.so_luong} onChange={e => setFormData({...formData, so_luong: e.target.value})} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" placeholder="VD: 100" />
+                    <input type="number" min="0" value={formData.so_luong} onChange={e => setFormData({ ...formData, so_luong: e.target.value })} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" placeholder="VD: 100" />
                   </div>
                 </div>
 
                 {/* CỘT 2: ĐIỀU KIỆN & GIỚI HẠN */}
                 <div className="flex flex-col gap-5">
                   <h3 className="text-base font-bold text-slate-800 border-b border-slate-200 pb-2">Điều kiện & Giới hạn</h3>
-                  
+
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium text-slate-700">Giảm tối đa (VNĐ)</label>
-                    <input type="number" min="0" value={formData.giam_toi_da} onChange={e => setFormData({...formData, giam_toi_da: e.target.value})} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" placeholder="VD: 500000" />
+                    <input type="number" min="0" value={formData.giam_toi_da} onChange={e => setFormData({ ...formData, giam_toi_da: e.target.value })} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" placeholder="VD: 500000" />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium text-slate-700">Đơn tối thiểu (VNĐ)</label>
-                    <input type="number" min="0" value={formData.dieu_kien_don_hang} onChange={e => setFormData({...formData, dieu_kien_don_hang: e.target.value})} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" placeholder="VD: 500000" />
+                    <input type="number" min="0" value={formData.dieu_kien_don_hang} onChange={e => setFormData({ ...formData, dieu_kien_don_hang: e.target.value })} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" placeholder="VD: 500000" />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium text-slate-700">Giá SP tối thiểu (VNĐ)</label>
-                    <input type="number" min="0" value={formData.dieu_kien_san_pham} onChange={e => setFormData({...formData, dieu_kien_san_pham: e.target.value})} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" placeholder="VD: 100000" />
+                    <input type="number" min="0" value={formData.dieu_kien_san_pham} onChange={e => setFormData({ ...formData, dieu_kien_san_pham: e.target.value })} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" placeholder="VD: 100000" />
                   </div>
                 </div>
 
                 {/* CỘT 3: THỜI GIAN & DANH MỤC */}
                 <div className="flex flex-col gap-5">
                   <h3 className="text-base font-bold text-slate-800 border-b border-slate-200 pb-2">Thời gian & Phân loại</h3>
-                  
+
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium text-slate-700">Ngày bắt đầu</label>
-                    <input type="date" value={formData.ngay_bat_dau || ''} onChange={e => setFormData({...formData, ngay_bat_dau: e.target.value})} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" />
+                    <input type="date" value={formData.ngay_bat_dau || ''} onChange={e => setFormData({ ...formData, ngay_bat_dau: e.target.value })} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium text-slate-700">Ngày hết hạn *</label>
-                    <input type="date" value={formData.ngay_het_han} onChange={e => setFormData({...formData, ngay_het_han: e.target.value})} required className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" />
+                    <input type="date" value={formData.ngay_het_han} onChange={e => setFormData({ ...formData, ngay_het_han: e.target.value })} required className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm" />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium text-slate-700">Danh mục áp dụng</label>
-                    <select value={formData.ap_dung_cho_danh_muc} onChange={e => setFormData({...formData, ap_dung_cho_danh_muc: e.target.value})} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm">
+                    <select value={formData.ap_dung_cho_danh_muc} onChange={e => setFormData({ ...formData, ap_dung_cho_danh_muc: e.target.value })} className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 text-sm">
                       <option value="">-- Tất cả danh mục --</option>
                       {categories.map((cat, idx) => (
                         <option key={idx} value={cat}>{cat}</option>
@@ -387,8 +387,8 @@ export default function PromotionManage() {
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-sm font-medium text-slate-700">Nội dung chi tiết</label>
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     onClick={() => setShowEditorModal(true)}
                     className="w-full px-4 py-2.5 bg-[#1e3a8a] hover:bg-blue-800 text-white font-bold rounded-lg transition-colors shadow-sm text-sm"
                   >
@@ -413,8 +413,8 @@ export default function PromotionManage() {
               <svg className="w-6 h-6 text-[#1e3a8a]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
               Soạn thảo Bài viết Khuyến mãi
             </h2>
-            <button 
-              onClick={() => setShowEditorModal(false)} 
+            <button
+              onClick={() => setShowEditorModal(false)}
               className="px-6 py-2.5 bg-[#1e3a8a] hover:bg-blue-800 text-white font-bold rounded-xl transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 flex items-center gap-2"
             >
               Lưu & Đóng
@@ -455,11 +455,11 @@ export default function PromotionManage() {
                 </tr>
               ) : (
                 filteredPromotions.map((p) => {
-                  const isExpired = new Date(p.ngay_het_han) < new Date(new Date().setHours(0,0,0,0));
+                  const isExpired = new Date(p.ngay_het_han) < new Date(new Date().setHours(0, 0, 0, 0));
                   return (
                     <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
                       <td className="px-4 py-3">
-                        <button 
+                        <button
                           onClick={() => setViewPromotion(p)}
                           className="hover:opacity-80 transition-opacity text-left"
                         >
@@ -509,14 +509,14 @@ export default function PromotionManage() {
               <h2 className="text-lg font-bold text-slate-800">
                 Chi tiết Khuyến mãi
               </h2>
-              <button 
+              <button
                 onClick={() => setViewPromotion(null)}
                 className="text-slate-400 hover:text-slate-600 bg-white p-1.5 rounded-full shadow-sm transition-colors hover:bg-slate-100 border border-slate-200"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
-            
+
             <div className="p-6 flex-1 overflow-y-auto">
               <div className="flex items-start gap-4 border-b border-slate-100 pb-6 mb-6">
                 <div className="w-20 h-20 rounded-xl bg-slate-100 flex items-center justify-center shrink-0 border border-slate-200 overflow-hidden text-slate-400 text-xs font-medium">
@@ -530,7 +530,7 @@ export default function PromotionManage() {
                   <div>
                     <h3 className="text-xl font-bold text-slate-800 flex items-center gap-3 mb-1">
                       {!viewPromotion.ap_dung_cho_danh_muc ? 'Chương trình AUTO SALE' : `Mã CODE: ${viewPromotion.ma_code}`}
-                      {new Date(viewPromotion.ngay_het_han) < new Date(new Date().setHours(0,0,0,0)) ? (
+                      {new Date(viewPromotion.ngay_het_han) < new Date(new Date().setHours(0, 0, 0, 0)) ? (
                         <span className="text-red-600 font-bold bg-red-50 px-2.5 py-0.5 rounded text-xs border border-red-100 uppercase tracking-wide">Đã hết hạn</span>
                       ) : (
                         <span className="text-emerald-600 font-bold bg-emerald-50 px-2.5 py-0.5 rounded text-xs border border-emerald-100 uppercase tracking-wide">Đang hoạt động</span>
@@ -540,16 +540,16 @@ export default function PromotionManage() {
                   </div>
                   <div className="flex flex-col md:items-end gap-2 shrink-0">
                     <div className="text-sm font-medium text-slate-600 whitespace-nowrap">
-                      {viewPromotion.ngay_bat_dau ? new Date(viewPromotion.ngay_bat_dau).toLocaleDateString('vi-VN') : 'Không giới hạn'} 
-                      {' - '} 
+                      {viewPromotion.ngay_bat_dau ? new Date(viewPromotion.ngay_bat_dau).toLocaleDateString('vi-VN') : 'Không giới hạn'}
+                      {' - '}
                       {new Date(viewPromotion.ngay_het_han).toLocaleDateString('vi-VN')}
                     </div>
-                    <button 
+                    <button
                       onClick={() => {
                         const p = viewPromotion;
                         setViewPromotion(null);
                         handleEdit(p);
-                      }} 
+                      }}
                       className="px-3 py-1.5 bg-blue-50 text-[#1e3a8a] hover:text-white font-medium rounded-lg hover:bg-[#1e3a8a] transition-colors text-xs inline-flex items-center justify-center border border-blue-100"
                     >
                       Chỉnh sửa Khuyến mãi
@@ -580,7 +580,7 @@ export default function PromotionManage() {
               {viewPromotion.noi_dung && (
                 <div className="mb-6">
                   <span className="block text-slate-800 mb-3 font-bold text-lg">Nội dung chi tiết</span>
-                  <div className="prose prose-sm max-w-none text-slate-700 bg-white p-6 rounded-xl border border-slate-200 shadow-sm" dangerouslySetInnerHTML={{ __html: viewPromotion.noi_dung }}>
+                  <div className="prose prose-sm max-w-none text-slate-700 bg-white p-6 rounded-xl border border-slate-200 shadow-sm" dangerouslySetInnerHTML={{ __html: viewPromotion.noi_dung.replace(/src="([^"]*?)\/uploads\//g, `src="${import.meta.env.VITE_API_URL}/uploads/`) }}>
                   </div>
                 </div>
               )}

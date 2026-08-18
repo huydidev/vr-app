@@ -2,10 +2,7 @@ import { API_URL } from '../../config';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '@/hooks/useAuth';
-import PriceHistoryModal from './PriceHistoryModal';
 import AttributeSelector from './AttributeSelector';
-import StockHistoryModal from './StockHistoryModal';
-import AddStockModal from './AddStockModal';
 import Quill from 'quill';
 import 'quill/dist/quill.snow.css';
 
@@ -18,11 +15,8 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [isStockHistoryOpen, setIsStockHistoryOpen] = useState(false);
-  const [addStockData, setAddStockData] = useState(null); // { isOpen, index, phanLoai, label }
   const [draggedItemIndex, setDraggedItemIndex] = useState(null);
   const [isDragOverDropZone, setIsDragOverDropZone] = useState(false);
-  const [isPriceModalOpen, setIsPriceModalOpen] = useState(false);
   const [showEditorModal, setShowEditorModal] = useState(false);
   const [categories, setCategories] = useState([]);
   const [productTypes, setProductTypes] = useState([]);
@@ -42,6 +36,7 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
     hinh_anh_url: '',
     ds_hinh_anh: [],
     has_3d: false,
+    bao_hanh: 0,
     ton_kho: 0,
     ton_kho_hien_tai: 0,
     nhap_them_ton_kho: '',
@@ -95,6 +90,7 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
               hinh_anh_url: data.hinh_anh_url || '',
               ton_kho: data.ton_kho !== undefined ? data.ton_kho : 0,
               ton_kho_hien_tai: data.ton_kho !== undefined ? data.ton_kho : 0,
+              bao_hanh: data.bao_hanh !== undefined ? data.bao_hanh : 0,
               nhap_them_ton_kho: '',
               has_3d: data.has_3d === 1,
               mo_ta: data.mo_ta || '',
@@ -341,9 +337,10 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
       const payload = {
         ...formData,
         mo_ta: formData.mo_ta ? formData.mo_ta.replace(new RegExp(API_URL, 'g'), '') : '',
-        gia: parseInt(baseGia, 10),
-        gia_nhap: parseInt(baseGiaNhap, 10),
-        ton_kho: parseInt(baseTonKho, 10)
+        gia: parseInt(baseGia, 10) || 0,
+        gia_nhap: parseInt(baseGiaNhap, 10) || 0,
+        ton_kho: parseInt(baseTonKho, 10) || 0,
+        bao_hanh: parseInt(formData.bao_hanh, 10) || 0
       };
       
       if (isEdit && formData.nhap_them_ton_kho) {
@@ -395,12 +392,18 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
       ...(Array.isArray(phanLoai.chat_lieu) ? phanLoai.chat_lieu.map(c => c.ten || c) : [])
     ].join(' - ');
 
-    setAddStockData({ isOpen: true, index, phanLoai, label });
+    const allOptions = (formData.ds_phan_loai || []).map(pl => [
+      ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => k.ten || k) : []),
+      ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => m.ten || m) : []),
+      ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => c.ten || c) : [])
+    ].join(' - ')).filter(Boolean);
+
+    setAddStockData({ isOpen: true, index, phanLoai, label, optionsList: allOptions });
   };
 
-  const handleSaveStock = async (qty, giaNhap) => {
+  const handleSaveStock = async (qty, giaNhap, selectedOptionLabel) => {
     if (!addStockData) return;
-    const { index, label } = addStockData;
+    const labelToUse = selectedOptionLabel !== undefined ? selectedOptionLabel : addStockData.label;
     
     setSaving(true);
     try {
@@ -411,20 +414,29 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ phan_loai_ten: label, so_luong: qty, gia_nhap: giaNhap })
+        body: JSON.stringify({ phan_loai_ten: labelToUse, so_luong: qty, gia_nhap: giaNhap })
       });
 
       if (res.ok) {
         setFormData(p => {
           const next = [...(p.ds_phan_loai || [])];
-          if (next[index]) {
-            next[index].ton_kho = (parseInt(next[index].ton_kho || 0, 10)) + qty;
+          const foundIdx = next.findIndex(pl => {
+            const lbl = [
+              ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => k.ten || k) : []),
+              ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => m.ten || m) : []),
+              ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => c.ten || c) : [])
+            ].join(' - ');
+            return lbl === labelToUse;
+          });
+          if (foundIdx !== -1 && next[foundIdx]) {
+            next[foundIdx].ton_kho = (parseInt(next[foundIdx].ton_kho || 0, 10)) + qty;
+            if (giaNhap) next[foundIdx].gia_nhap = giaNhap;
           }
           return { ...p, ds_phan_loai: next };
         });
         showToast(`Đã thêm thành công ${qty} sản phẩm vào tồn kho!`);
         setAddStockData(null);
-      } else {
+       } else {
         const err = await res.json();
         alert(`Lỗi: ${err.message}`);
       }
@@ -528,6 +540,27 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
                   {productTypes.map(type => (
                     <option key={type} value={type}>{type}</option>
                   ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5 col-span-2 md:col-span-1">
+                <label className="text-sm font-medium text-slate-700">Thời gian bảo hành</label>
+                <select 
+                  name="bao_hanh"
+                  value={formData.bao_hanh}
+                  onChange={handleChange}
+                  className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
+                >
+                  <option value={0}>Không bảo hành</option>
+                  <option value={1}>1 tháng</option>
+                  <option value={3}>3 tháng</option>
+                  <option value={6}>6 tháng</option>
+                  <option value={12}>12 tháng (1 năm)</option>
+                  <option value={18}>18 tháng</option>
+                  <option value={24}>24 tháng (2 năm)</option>
+                  <option value={36}>36 tháng (3 năm)</option>
+                  <option value={60}>60 tháng (5 năm)</option>
+                  <option value={120}>120 tháng (10 năm)</option>
                 </select>
               </div>
             </div>
@@ -674,7 +707,7 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
 
         {/* PHÂN LOẠI THUỘC TÍNH SẢN PHẨM */}
         <div className="flex flex-col gap-4 pt-6 border-t border-slate-100 mt-2">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
               <label className="text-base font-bold text-slate-900 block">Phân loại, Cấu hình & Quản lý Giá / Tồn kho</label>
               <p className="text-sm text-slate-500">Thêm tùy chọn kích thước, màu sắc, chất liệu và điều chỉnh <strong className="text-slate-700">Giá bán, Giá nhập, Nhập hàng mới</strong> cho từng cấu hình tương ứng.</p>
@@ -687,7 +720,7 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
                   ds_phan_loai: [...(p.ds_phan_loai || []), { id: Date.now().toString(), kich_thuoc: [], mau_sac: [], chat_lieu: [] }]
                 }));
               }}
-              className="bg-[#1e3a8a] hover:opacity-90 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap"
+              className="bg-[#1e3a8a] hover:opacity-90 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shadow-sm"
             >
               + Thêm Cấu hình mới
             </button>
@@ -778,84 +811,15 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
                   </div>
                 </div>
 
-                <div className="flex justify-between items-center mt-6 pt-4 border-t border-slate-100 mb-4">
-                  <h4 className="text-sm font-bold text-[#1e3a8a] flex items-center gap-2">
-                    <span className="w-2 h-2 bg-[#1e3a8a] rounded-full"></span>
-                    Điều chỉnh Giá & Nhập hàng (Tồn kho)
-                  </h4>
-                  {isEdit && (
-                    <button 
-                      type="button" 
-                      onClick={() => setIsStockHistoryOpen(true)}
-                      className="text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 px-3 py-1.5 rounded-lg transition-colors border border-slate-200 uppercase tracking-wide"
-                    >
-                      Lịch sử nhập hàng
-                    </button>
-                  )}
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-sm font-medium text-slate-700">Giá nhập (VNĐ)</label>
-                    <input 
-                      type="number" 
-                      value={phanLoai.gia_nhap || ''}
-                      onChange={e => {
-                        setFormData(p => {
-                          const next = [...p.ds_phan_loai];
-                          next[index] = { ...next[index], gia_nhap: e.target.value };
-                          return { ...p, ds_phan_loai: next };
-                        });
-                      }}
-                      className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
-                      placeholder="VD: 10000000"
-                    />
+                {!isEdit && (
+                  <div className="mt-4 bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-xl text-sm leading-relaxed">
+                    <p className="font-bold flex items-center gap-2 mb-1">
+                      <span>💡</span>
+                      <span>Lưu ý về Giá & Tồn kho:</span>
+                    </p>
+                    <p>Để hệ thống tự động sinh <strong>Mã cá thể (Mã serial / Bảo hành)</strong> chính xác cho từng sản phẩm trong kho, bước <strong>Tạo sản phẩm</strong> sẽ không nhập Tồn kho và Giá tại đây. Sau khi tạo xong, bạn hãy vào <strong>Xem chi tiết Sản phẩm</strong> để sử dụng các nút <strong>Chỉnh giá</strong> và <strong>Nhập hàng</strong> riêng cho từng cấu hình nhé!</p>
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-sm font-medium text-slate-700">Giá bán (VNĐ) *</label>
-                    <input 
-                      required
-                      type="number" 
-                      value={phanLoai.gia || ''}
-                      onChange={e => {
-                        setFormData(p => {
-                          const next = [...p.ds_phan_loai];
-                          next[index] = { ...next[index], gia: e.target.value };
-                          return { ...p, ds_phan_loai: next };
-                        });
-                      }}
-                      className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
-                      placeholder="VD: 15000000"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-sm font-medium text-slate-700 flex justify-between items-center">
-                      <span>Tồn kho *</span>
-                      {isEdit && (
-                        <button 
-                          type="button" 
-                          onClick={() => handleAddStock(index, phanLoai)} 
-                          className="text-xs font-bold text-[#1e3a8a] bg-blue-50 px-2.5 py-1 rounded hover:bg-blue-100 transition-colors border border-blue-200"
-                        >
-                          + Nhập hàng
-                        </button>
-                      )}
-                    </label>
-                    <input 
-                      required
-                      type="number" 
-                      value={phanLoai.ton_kho || ''}
-                      onChange={e => {
-                        setFormData(p => {
-                          const next = [...p.ds_phan_loai];
-                          next[index] = { ...next[index], ton_kho: e.target.value };
-                          return { ...p, ds_phan_loai: next };
-                        });
-                      }}
-                      className="px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
-                      placeholder="VD: 10"
-                    />
-                  </div>
-                </div>
+                )}
 
               </div>
             ))}
@@ -876,22 +840,6 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
           {saving ? 'Đang lưu...' : (isEdit ? 'Lưu Thay đổi' : 'Tạo Sản phẩm')}
         </button>
       </div>
-
-      {isEdit && (
-        <PriceHistoryModal 
-          isOpen={isPriceModalOpen} 
-          onClose={() => setIsPriceModalOpen(false)} 
-          product={{ 
-            id, 
-            ten: formData.ten,
-            gia: parseInt(formData.gia, 10),
-            gia_nhap: formData.gia_nhap ? parseInt(formData.gia_nhap, 10) : 0
-          }}
-          onSuccess={() => {
-            // Trigger fetch data again if needed or notify user
-          }}
-        />
-      )}
 
       {showEditorModal && createPortal(
         <div className="fixed inset-0 bg-slate-50 z-[99999] flex flex-col animate-in fade-in duration-200">
@@ -916,22 +864,6 @@ export default function ProductForm({ isOpen, onClose, productId, onSuccess }) {
         </div>,
         document.body
       )}
-
-
-      <StockHistoryModal 
-        isOpen={isStockHistoryOpen} 
-        onClose={() => setIsStockHistoryOpen(false)} 
-        productId={id}
-        productName={formData.ten}
-      />
-
-      <AddStockModal
-        isOpen={addStockData?.isOpen}
-        onClose={() => setAddStockData(null)}
-        optionName={addStockData?.label}
-        onSave={handleSaveStock}
-        isSaving={saving}
-      />
 
       </div>
     </div>,

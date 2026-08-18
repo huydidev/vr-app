@@ -7,10 +7,10 @@ export default function ProductTypeManage() {
 
   const [productTypes, setProductTypes] = useState([]);
   const [selectedType, setSelectedType] = useState(null);
-  
+
   const [isAdding, setIsAdding] = useState(false);
   const [newTypeName, setNewTypeName] = useState('');
-  
+
   const fetchProductTypes = async () => {
     try {
       const res = await fetch(`${API_URL}/api/product-types`);
@@ -97,15 +97,15 @@ export default function ProductTypeManage() {
               <h3 className="font-bold text-slate-700">Dòng sản phẩm</h3>
               <button onClick={() => setIsAdding(true)} className="text-[#1e3a8a] font-bold text-sm hover:bg-blue-50 px-2 py-1 rounded transition-colors">+ Thêm</button>
             </div>
-            
+
             <div className="flex-1 overflow-y-auto p-2">
               {isAdding && (
                 <div className="p-2 mb-2 bg-blue-50 border border-blue-100 rounded-lg flex flex-col gap-2">
-                  <input 
-                    type="text" 
-                    value={newTypeName} 
-                    onChange={e => setNewTypeName(e.target.value)} 
-                    placeholder="Ví dụ: Sofa" 
+                  <input
+                    type="text"
+                    value={newTypeName}
+                    onChange={e => setNewTypeName(e.target.value)}
+                    placeholder="Ví dụ: Sofa"
                     className="w-full text-sm border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-500 outline-none"
                     autoFocus
                   />
@@ -115,23 +115,23 @@ export default function ProductTypeManage() {
                   </div>
                 </div>
               )}
-              
+
               <ul className="space-y-1">
-                <li 
+                <li
                   onClick={() => setSelectedType(null)}
                   className={`px-3 py-2 rounded-lg cursor-pointer text-sm font-medium transition-colors ${!selectedType ? 'bg-[#1e3a8a] text-white' : 'text-slate-700 hover:bg-slate-100'}`}
                 >
                   Tất cả (Dùng chung)
                 </li>
                 {productTypes.map(type => (
-                  <li 
-                    key={type.id} 
+                  <li
+                    key={type.id}
                     onClick={() => setSelectedType(type)}
                     className={`px-3 py-2 rounded-lg cursor-pointer text-sm font-medium flex justify-between items-center group transition-colors ${selectedType?.id === type.id ? 'bg-[#1e3a8a] text-white' : 'text-slate-700 hover:bg-slate-100'}`}
                   >
                     <span>{type.ten}</span>
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); handleDeleteType(type.id, type.ten); }} 
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleDeleteType(type.id, type.ten); }}
                       className={`opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded text-xs font-bold ${selectedType?.id === type.id ? 'text-white hover:bg-blue-700' : 'text-red-500 hover:bg-red-50'}`}
                     >
                       Xoá
@@ -144,27 +144,27 @@ export default function ProductTypeManage() {
 
           {/* Right Column: Attributes */}
           <div className="md:col-span-3 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col h-[calc(100vh-190px)]">
-          <div className="p-4 border-b border-slate-100 bg-slate-50">
-            <h3 className="font-bold text-slate-700 flex items-center gap-2">
-              Quản lý Thuộc tính cho: 
-              <span className="text-[#1e3a8a] bg-blue-100 px-3 py-1 rounded-full text-sm">
-                {selectedType ? selectedType.ten : 'Tất cả (Dùng chung)'}
-              </span>
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
-              Những thuộc tính tạo ở đây sẽ chỉ được gợi ý khi đăng sản phẩm thuộc dòng <b>{selectedType ? selectedType.ten : 'Tất cả'}</b>.
-            </p>
-          </div>
-          
-          <div className="flex-1 overflow-y-auto p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <AttributeManager loai="kich_thuoc" label="Kích thước" danh_muc_ten={selectedType ? selectedType.ten : null} />
-              <AttributeManager loai="mau_sac" label="Màu sắc" danh_muc_ten={selectedType ? selectedType.ten : null} />
-              <div className="md:col-span-2">
-                <AttributeManager loai="chat_lieu" label="Chất liệu" danh_muc_ten={selectedType ? selectedType.ten : null} />
+            <div className="p-4 border-b border-slate-100 bg-slate-50">
+              <h3 className="font-bold text-slate-700 flex items-center gap-2">
+                Quản lý Thuộc tính cho:
+                <span className="text-[#1e3a8a] bg-blue-100 px-3 py-1 rounded-full text-sm">
+                  {selectedType ? selectedType.ten : 'Tất cả (Dùng chung)'}
+                </span>
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Những thuộc tính tạo ở đây sẽ chỉ được gợi ý khi đăng sản phẩm thuộc dòng <b>{selectedType ? selectedType.ten : 'Tất cả'}</b>.
+              </p>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <AttributeManager loai="kich_thuoc" label="Kích thước" danh_muc_ten={selectedType ? selectedType.ten : null} />
+                <AttributeManager loai="mau_sac" label="Màu sắc" danh_muc_ten={selectedType ? selectedType.ten : null} />
+                <div className="md:col-span-2">
+                  <AttributeManager loai="chat_lieu" label="Chất liệu" danh_muc_ten={selectedType ? selectedType.ten : null} />
+                </div>
               </div>
             </div>
-          </div>
           </div>
         </div>
       )}
@@ -300,11 +300,11 @@ function CategoryManager() {
           <div className="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-100 flex flex-col md:flex-row gap-4 items-end">
             <div className="flex-1">
               <label className="block text-sm font-medium text-slate-700 mb-1">Tên danh mục</label>
-              <input 
-                type="text" 
-                value={newName} 
-                onChange={e => setNewName(e.target.value)} 
-                placeholder="Ví dụ: Phòng khách" 
+              <input
+                type="text"
+                value={newName}
+                onChange={e => setNewName(e.target.value)}
+                placeholder="Ví dụ: Phòng khách"
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 autoFocus
               />
@@ -312,11 +312,11 @@ function CategoryManager() {
             <div className="flex-1">
               <label className="block text-sm font-medium text-slate-700 mb-1">Ảnh / Icon (URL hoặc Tải lên)</label>
               <div className="flex gap-2">
-                <input 
-                  type="text" 
-                  value={newImage} 
-                  onChange={e => setNewImage(e.target.value)} 
-                  placeholder="https://..." 
+                <input
+                  type="text"
+                  value={newImage}
+                  onChange={e => setNewImage(e.target.value)}
+                  placeholder="https://..."
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
                 <label className="bg-slate-200 text-slate-700 px-3 py-2 rounded-lg cursor-pointer hover:bg-slate-300 flex items-center justify-center whitespace-nowrap text-sm font-medium">
@@ -337,18 +337,18 @@ function CategoryManager() {
             <div key={cat.id} className="group border border-slate-200 rounded-xl p-4 flex flex-col hover:border-blue-300 hover:shadow-md transition-all bg-white relative">
               {editId === cat.id ? (
                 <div className="flex flex-col gap-3 w-full">
-                  <input 
-                    type="text" 
-                    value={editName} 
-                    onChange={e => setEditName(e.target.value)} 
+                  <input
+                    type="text"
+                    value={editName}
+                    onChange={e => setEditName(e.target.value)}
                     className="w-full px-2 py-1 text-sm border border-slate-300 rounded focus:ring-1 focus:ring-blue-500"
                     placeholder="Tên danh mục"
                   />
                   <div className="flex gap-2">
-                    <input 
-                      type="text" 
-                      value={editImage} 
-                      onChange={e => setEditImage(e.target.value)} 
+                    <input
+                      type="text"
+                      value={editImage}
+                      onChange={e => setEditImage(e.target.value)}
                       className="w-full px-2 py-1 text-sm border border-slate-300 rounded focus:ring-1 focus:ring-blue-500"
                       placeholder="Link Ảnh / Icon"
                     />
@@ -369,7 +369,7 @@ function CategoryManager() {
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-100">
                         {cat.hinh_anh_url ? (
-                          <img src={cat.hinh_anh_url} alt={cat.ten} className="w-full h-full object-cover" />
+                          <img src={cat.hinh_anh_url.startsWith('http') ? cat.hinh_anh_url : `${API_URL}${cat.hinh_anh_url}`} alt={cat.ten} className="w-full h-full object-cover" />
                         ) : (
                           <svg className="w-6 h-6 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                         )}
@@ -377,14 +377,14 @@ function CategoryManager() {
                       <span className="font-bold text-slate-800 text-base">{cat.ten}</span>
                     </div>
                     <div className="flex opacity-0 group-hover:opacity-100 transition-opacity gap-1">
-                      <button 
+                      <button
                         onClick={() => { setEditId(cat.id); setEditName(cat.ten); setEditImage(cat.hinh_anh_url || ''); }}
                         className="text-blue-500 hover:bg-blue-50 p-2 rounded-lg transition-all"
                         title="Sửa danh mục"
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                       </button>
-                      <button 
+                      <button
                         onClick={() => handleDelete(cat.id, cat.ten)}
                         className="text-red-500 hover:bg-red-50 p-2 rounded-lg transition-all"
                         title="Xoá danh mục"
@@ -490,7 +490,7 @@ function AttributeManager({ loai, label, danh_muc_ten }) {
     <div className="flex flex-col gap-3 p-4 border border-slate-200 rounded-xl bg-white shadow-sm">
       <div className="flex justify-between items-center border-b border-slate-100 pb-2">
         <h4 className="font-bold text-slate-800 flex items-center gap-2">
-          {label} 
+          {label}
           <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">{options.length}</span>
         </h4>
         <button onClick={() => setIsAdding(!isAdding)} className="text-sm font-bold text-[#1e3a8a] hover:text-blue-800 transition-colors">
@@ -500,18 +500,18 @@ function AttributeManager({ loai, label, danh_muc_ten }) {
 
       {isAdding && (
         <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 grid grid-cols-2 gap-2">
-          <input 
-            type="text" 
-            value={newTen} 
-            onChange={e => setNewTen(e.target.value)} 
-            placeholder="Tên (VD: Size L)" 
+          <input
+            type="text"
+            value={newTen}
+            onChange={e => setNewTen(e.target.value)}
+            placeholder="Tên (VD: Size L)"
             className="col-span-2 md:col-span-1 text-sm border-slate-300 rounded px-2 py-1.5 focus:border-blue-500 outline-none"
           />
-          <input 
-            type="text" 
-            value={newGiaTri} 
-            onChange={e => setNewGiaTri(e.target.value)} 
-            placeholder="Giá trị (tuỳ chọn)" 
+          <input
+            type="text"
+            value={newGiaTri}
+            onChange={e => setNewGiaTri(e.target.value)}
+            placeholder="Giá trị (tuỳ chọn)"
             className="col-span-2 md:col-span-1 text-sm border-slate-300 rounded px-2 py-1.5 focus:border-blue-500 outline-none"
           />
           <button onClick={handleAdd} className="col-span-2 bg-[#1e3a8a] text-white font-bold py-1.5 rounded hover:bg-blue-800 transition-colors">
@@ -532,7 +532,7 @@ function AttributeManager({ loai, label, danh_muc_ten }) {
               <span className="text-sm font-medium text-slate-700">{opt.ten}</span>
               {opt.gia_tri && <span className="text-xs text-slate-500">({opt.gia_tri})</span>}
             </div>
-            <button 
+            <button
               onClick={() => handleDelete(opt.id, opt.ten)}
               className="text-red-500 hover:text-red-700 opacity-0 group-hover:opacity-100 transition-opacity p-1 bg-white hover:bg-red-50 rounded shadow-sm"
               title="Xoá dữ liệu này"

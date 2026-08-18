@@ -86,12 +86,12 @@ export const STATIC_PAGES = {
     subtitle: "Giao hàng an toàn - Lắp đặt tận nơi",
     content: [
       {
-        heading: "Miễn phí vận chuyển",
-        text: "Áp dụng miễn phí vận chuyển và lắp đặt cho tất cả các đơn hàng trong bán kính 20km từ showroom gần nhất."
+        heading: "Miễn phí vận chuyển toàn quốc 100%",
+        text: "Áp dụng miễn phí vận chuyển và lắp đặt tận nơi cho TẤT CẢ đơn hàng trên toàn quốc mà không yêu cầu giá trị tối thiểu."
       },
       {
         heading: "Giao hàng toàn quốc",
-        text: "Hỗ trợ phí vận chuyển ưu đãi cho các tỉnh thành khác thông qua các đối tác vận chuyển chuyên nghiệp."
+        text: "Miễn phí 100% chi phí vận chuyển cho tất cả các tỉnh thành thông qua các đối tác vận chuyển uy tín và chuyên nghiệp."
       }
     ]
   },

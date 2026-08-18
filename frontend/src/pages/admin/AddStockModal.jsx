@@ -1,16 +1,18 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 
-export default function AddStockModal({ isOpen, onClose, optionName, onSave, isSaving }) {
+export default function AddStockModal({ isOpen, onClose, optionName, optionsList = [], onSave, isSaving }) {
   const [soLuong, setSoLuong] = useState("");
   const [giaNhap, setGiaNhap] = useState("");
+  const [selectedOption, setSelectedOption] = useState(optionName || "");
 
   useEffect(() => {
     if (isOpen) {
       setSoLuong("");
       setGiaNhap("");
+      setSelectedOption(optionName || (optionsList && optionsList.length > 0 ? optionsList[0] : ""));
     }
-  }, [isOpen]);
+  }, [isOpen, optionName, optionsList]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -24,7 +26,7 @@ export default function AddStockModal({ isOpen, onClose, optionName, onSave, isS
       alert("Giá nhập không hợp lệ!");
       return;
     }
-    onSave(qty, cost);
+    onSave(qty, cost, selectedOption);
   };
 
   if (!isOpen) return null;
@@ -44,10 +46,26 @@ export default function AddStockModal({ isOpen, onClose, optionName, onSave, isS
         </div>
         
         <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-6">
-          <div className="bg-blue-50/50 p-4 rounded-lg border border-blue-100">
-            <p className="text-sm text-slate-500 font-medium mb-1">Cấu hình đang nhập:</p>
-            <p className="text-base font-bold text-[#1e3a8a]">{optionName || "Mặc định (Sản phẩm gốc)"}</p>
-          </div>
+          {optionsList && optionsList.length > 0 ? (
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-semibold text-slate-700 uppercase tracking-wide">Chọn Cấu hình (Option) *</label>
+              <select
+                value={selectedOption}
+                onChange={(e) => setSelectedOption(e.target.value)}
+                className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e3a8a] text-slate-800 font-medium"
+              >
+                {optionsList.map((opt, idx) => (
+                  <option key={idx} value={opt}>{opt}</option>
+                ))}
+              </select>
+              <p className="text-xs text-slate-500">Mã cá thể serial sẽ được tự động gắn cho Option này.</p>
+            </div>
+          ) : (
+            <div className="bg-blue-50/50 p-4 rounded-lg border border-blue-100">
+              <p className="text-sm text-slate-500 font-medium mb-1">Cấu hình đang nhập:</p>
+              <p className="text-base font-bold text-[#1e3a8a]">{selectedOption || "Mặc định (Sản phẩm gốc)"}</p>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-semibold text-slate-700 uppercase tracking-wide">Số lượng nhập *</label>

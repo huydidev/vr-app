@@ -1,25 +1,72 @@
-import fs from 'fs';
-import sqlite3 from 'sqlite3';
+import { query, execute } from './config/db.js';
 
-const dbPath = './database.sqlite';
-const db = new sqlite3.Database(dbPath, (err) => {
-    if (err) console.error(err);
-});
+async function test() {
+  try {
+    const items = [
+      { san_pham_id: 'SP000001', phan_loai_ten: 'Size M', so_luong_nhap: 10, gia_nhap: 1000 },
+      { san_pham_id: 'SP000001', phan_loai_ten: 'Size M', so_luong_nhap: 20, gia_nhap: 2000 }
+    ];
+    let nccId = null;
+    let nccTen = 'Test';
+    let adminUser = 'admin';
 
-db.all(`
-      SELECT 
-        d.id, d.tong_tien, d.phuong_thuc_thanh_toan, d.trang_thai, d.thoi_gian_tao,
-        dc.nguoi_nhan, dc.so_dien_thoai, dc.so_nha_ten_duong,
-        nd.ho_ten as ten_nguoi_dung
-      FROM DonHang d
-      JOIN DiaChi dc ON d.dia_chi_id = dc.id
-      JOIN NguoiDung nd ON d.nguoi_dung_id = nd.id
-      ORDER BY d.thoi_gian_tao DESC
-`, (err, rows) => {
-    if (err) {
-        fs.writeFileSync('error_log.txt', err.message);
-    } else {
-        fs.writeFileSync('error_log.txt', 'Success: ' + rows.length);
+    for (const item of items) {
+      const sanPhamId = item.san_pham_id;
+      const phanLoaiTen = item.phan_loai_ten || '';
+      const soLuongNhap = Number(item.so_luong_nhap) || 0;
+      const giaNhap = Number(item.gia_nhap) || 0;
+
+      await execute(
+        `INSERT INTO LichSuNhapHang (
+          san_pham_id, phan_loai_ten, so_luong_nhap, so_luong_con_lai, 
+          gia_nhap, nguoi_nhap, nha_cung_cap_id, nha_cung_cap_ten
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [sanPhamId, phanLoaiTen, soLuongNhap, soLuongNhap, giaNhap, adminUser, nccId, nccTen]
+      );
+      
+      const products = await query('SELECT ton_kho, ds_phan_loai, gia FROM SanPham WHERE id = ?', [sanPhamId]);
+      if (products.length === 0) continue;
+
+      let dsPhanLoai = [];
+      try {
+        dsPhanLoai = products[0].ds_phan_loai ? (typeof products[0].ds_phan_loai === 'string' ? JSON.parse(products[0].ds_phan_loai) : products[0].ds_phan_loai) : [];
+      } catch (e) {
+        dsPhanLoai = [];
+      }
+
+      console.log(`Before update ${soLuongNhap}:`, dsPhanLoai);
+      
+      let optionIndex = -1;
+      if (phanLoaiTen && Array.isArray(dsPhanLoai) && dsPhanLoai.length > 0) {
+        optionIndex = dsPhanLoai.findIndex((pl, idx) => {
+          const label = [
+            ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => k.ten || k) : []),
+            ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => m.ten || m) : []),
+            ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => c.ten || c) : [])
+          ].filter(Boolean).join(' - ') || pl.ten || `Cấu hình ${idx + 1}`;
+          return label === phanLoaiTen || pl.ten === phanLoaiTen || `Cấu hình ${idx + 1}` === phanLoaiTen;
+        });
+      }
+
+      if (optionIndex !== -1) {
+        const oldOptionStock = parseInt(dsPhanLoai[optionIndex].ton_kho || dsPhanLoai[optionIndex].so_luong_kho || 0, 10);
+        dsPhanLoai[optionIndex].ton_kho = oldOptionStock + soLuongNhap;
+        dsPhanLoai[optionIndex].so_luong_kho = oldOptionStock + soLuongNhap;
+      }
+
+      const oldBaseStock = parseInt(products[0].ton_kho || 0, 10);
+      const newBaseStock = oldBaseStock + soLuongNhap;
+
+      console.log(`After update ${soLuongNhap}:`, dsPhanLoai);
+      await execute(
+        'UPDATE SanPham SET ds_phan_loai = ?, ton_kho = ? WHERE id = ?',
+        [JSON.stringify(dsPhanLoai), newBaseStock, sanPhamId]
+      );
     }
-    process.exit();
-});
+    
+    console.log("Done");
+  } catch (e) {
+    console.error(e);
+  }
+}
+test();

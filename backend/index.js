@@ -14,7 +14,16 @@ import attributeRoutes from './routes/attributeRoutes.js';
 import productTypeRoutes from './routes/productTypeRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
 import addressRoutes from './routes/addressRoutes.js';
+import warrantyRoutes from './routes/warrantyRoutes.js';
+import chatRoutes from './routes/chatRoutes.js';
+import importRoutes from './routes/importRoutes.js';
 import { execute, query } from './config/db.js';
+
+query("SELECT name FROM sqlite_master WHERE type='table'").then(rows => {
+  console.log("====== TABLES IN DB ======");
+  console.log(rows.map(r => r.name).join(', '));
+  console.log("==========================");
+}).catch(console.error);
 
 // Auto-migration (JS Thinking: Tự động chạy một lần lúc khởi động)
 execute(`
@@ -133,6 +142,61 @@ execute("ALTER TABLE SanPham ADD COLUMN gia_nhap INTEGER DEFAULT 0")
     }
   });
 
+execute("ALTER TABLE SanPham ADD COLUMN bao_hanh INTEGER DEFAULT 0")
+  .then(() => console.log('Đã tự động thêm cột bao_hanh vào bảng SanPham'))
+  .catch((err) => {
+    if (err.message && !err.message.includes('duplicate column name')) {
+      console.log('Lưu ý auto-migration bao_hanh SanPham:', err.message);
+    }
+  });
+
+execute(`
+  CREATE TABLE IF NOT EXISTS BaoHanh (
+    id VARCHAR(50) PRIMARY KEY,
+    don_hang_id VARCHAR(50) NOT NULL,
+    san_pham_id VARCHAR(20) NOT NULL,
+    phan_loai TEXT,
+    ngay_mua DATETIME DEFAULT CURRENT_TIMESTAMP,
+    ngay_kich_hoat DATETIME,
+    thoi_han_thang INTEGER NOT NULL,
+    FOREIGN KEY (don_hang_id) REFERENCES DonHang(id) ON DELETE CASCADE,
+    FOREIGN KEY (san_pham_id) REFERENCES SanPham(id)
+  )
+`).then(() => console.log('Đã kiểm tra/tạo bảng BaoHanh'))
+  .catch(err => console.log('Lỗi tạo bảng BaoHanh:', err.message));
+
+execute(`
+  CREATE TABLE IF NOT EXISTS YeuCauBaoHanh (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bao_hanh_id VARCHAR(50) NOT NULL,
+    nguoi_dung_id INTEGER NOT NULL,
+    hinh_anh_url TEXT,
+    ghi_chu_khach_hang TEXT,
+    trang_thai INTEGER DEFAULT 1,
+    ghi_chu_admin TEXT,
+    thoi_gian_tao DATETIME DEFAULT CURRENT_TIMESTAMP,
+    thoi_gian_cap_nhat DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (bao_hanh_id) REFERENCES BaoHanh(id) ON DELETE CASCADE,
+    FOREIGN KEY (nguoi_dung_id) REFERENCES NguoiDung(id) ON DELETE CASCADE
+  )
+`).then(() => console.log('Đã kiểm tra/tạo bảng YeuCauBaoHanh'))
+  .catch(err => console.log('Lỗi tạo bảng YeuCauBaoHanh:', err.message));
+
+execute(`
+  CREATE TABLE IF NOT EXISTS TinNhan (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nguoi_dung_id TEXT NOT NULL,
+    nguoi_gui_id TEXT NOT NULL,
+    loai_tin_nhan TEXT DEFAULT 'TEXT',
+    noi_dung TEXT NOT NULL,
+    du_lieu_kem_theo TEXT,
+    da_doc INTEGER DEFAULT 0,
+    thoi_gian_tao DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (nguoi_dung_id) REFERENCES NguoiDung(id) ON DELETE CASCADE
+  )
+`).then(() => console.log('Đã kiểm tra/tạo bảng TinNhan'))
+  .catch(err => console.log('Lỗi tạo bảng TinNhan:', err.message));
+
 execute("ALTER TABLE ChiTietDonHang ADD COLUMN gia_nhap_luc_mua INTEGER DEFAULT 0")
   .then(() => console.log('Đã tự động thêm cột gia_nhap_luc_mua vào bảng ChiTietDonHang'))
   .catch((err) => {
@@ -140,6 +204,19 @@ execute("ALTER TABLE ChiTietDonHang ADD COLUMN gia_nhap_luc_mua INTEGER DEFAULT 
       console.log('Lưu ý auto-migration gia_nhap_luc_mua ChiTietDonHang:', err.message);
     }
   });
+
+execute(`
+  CREATE TABLE IF NOT EXISTS sanphamcuthe (
+    ma VARCHAR(50) PRIMARY KEY,
+    san_pham_id VARCHAR(20) NOT NULL,
+    thoi_gian_tao DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (san_pham_id) REFERENCES SanPham(id) ON DELETE CASCADE
+  )
+`).then(() => {
+  console.log('Đã kiểm tra/tạo bảng sanphamcuthe');
+}).catch(err => {
+  console.log('Lưu ý auto-migration sanphamcuthe:', err.message);
+});
 
 execute(`
   CREATE TABLE IF NOT EXISTS KhuyenMai (
@@ -221,7 +298,27 @@ execute(`
       }
     });
 
+  execute("ALTER TABLE LichSuNhapHang ADD COLUMN nha_cung_cap_id INTEGER")
+    .then(() => console.log('Đã tự động thêm cột nha_cung_cap_id vào bảng LichSuNhapHang'))
+    .catch(() => {});
+
+  execute("ALTER TABLE LichSuNhapHang ADD COLUMN nha_cung_cap_ten TEXT")
+    .then(() => console.log('Đã tự động thêm cột nha_cung_cap_ten vào bảng LichSuNhapHang'))
+    .catch(() => {});
+
 }).catch(console.error);
+
+execute(`
+  CREATE TABLE IF NOT EXISTS NhaCungCap (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ten TEXT NOT NULL,
+    so_dien_thoai TEXT,
+    email TEXT,
+    dia_chi TEXT,
+    ghi_chu TEXT,
+    thoi_gian_tao DATETIME DEFAULT CURRENT_TIMESTAMP
+  )
+`).then(() => console.log('Đã kiểm tra/tạo bảng NhaCungCap')).catch(console.error);
 
 execute("ALTER TABLE LichSuGia ADD COLUMN phan_loai_ten TEXT")
   .then(() => console.log('Đã tự động thêm cột phan_loai_ten vào bảng LichSuGia'))
@@ -339,7 +436,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '20mb' }));
 
 // Phục vụ các file tĩnh trong thư mục uploads
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -357,9 +454,21 @@ app.use('/api/attributes', attributeRoutes);
 app.use('/api/product-types', productTypeRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/addresses', addressRoutes);
-
-app.get("/api/message", (req, res) => {
-  res.json({ message: "Hello mấy ní! Đây là API từ backend đã cài nè" });
+app.use('/api/warranties', warrantyRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/imports', importRoutes);
+app.get("/api/message", async (req, res) => {
+  try {
+    const tables = await query("SELECT name FROM sqlite_master WHERE type='table'");
+    const schema = {};
+    for (const t of tables) {
+      const cols = await query(`PRAGMA table_info(${t.name})`);
+      schema[t.name] = cols;
+    }
+    res.json(schema);
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
 });
 
 // Bắt mọi lỗi và trả về dạng JSON thay vì HTML

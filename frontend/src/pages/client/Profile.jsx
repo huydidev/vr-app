@@ -1,16 +1,25 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { API_URL } from "../../config";
+import InvoiceModal from '../../components/support/InvoiceModal';
+import { VIETNAM_PROVINCES } from "@/data/VietnamProvinces";
 
 export default function Profile() {
   const [user, setUser] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [warranties, setWarranties] = useState([]);
+  const [warrantyRequests, setWarrantyRequests] = useState([]);
   const [stats, setStats] = useState({ totalSpent: 0, orderCount: 0 });
   const [loading, setLoading] = useState(true);
   const location = useLocation();
   const [activeTab, setActiveTab] = useState(location.state?.tab || 'info');
   const [orderFilter, setOrderFilter] = useState('all');
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
+  const [selectedWarranty, setSelectedWarranty] = useState(null);
+  const [warrantyNote, setWarrantyNote] = useState('');
+  const [warrantyImage, setWarrantyImage] = useState(null);
+  const [submittingWarranty, setSubmittingWarranty] = useState(false);
 
   // Address states
   const [addresses, setAddresses] = useState([]);
@@ -21,6 +30,8 @@ export default function Profile() {
     nguoi_nhan: '', so_dien_thoai: '', tinh_thanh: '',
     quan_huyen: '', phuong_xa: '', so_nha_ten_duong: '', la_mac_dinh: false
   });
+  const selectedProvObj = VIETNAM_PROVINCES.find(p => p.name === addressForm.tinh_thanh);
+  const availableDistricts = selectedProvObj ? selectedProvObj.districts : [];
   
   // Edit states
   const [editTab, setEditTab] = useState('profile');
@@ -55,6 +66,14 @@ export default function Profile() {
           headers: { 'Authorization': `Bearer ${token}` }
         });
 
+        const resWarranties = await fetch(`${API_URL}/api/orders/my-warranties`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        const resWarrantyReqs = await fetch(`${API_URL}/api/warranties/my-requests`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
         if (resUser.ok) {
           const userData = await resUser.json();
           setUser(userData.user);
@@ -64,13 +83,26 @@ export default function Profile() {
         if (resOrders.ok) {
           const ordersData = await resOrders.json();
           setOrders(ordersData);
-          const totalSpent = ordersData.reduce((acc, order) => acc + order.tong_tien, 0);
-          setStats({ totalSpent, orderCount: ordersData.length });
+          const totalSpent = ordersData
+            .filter(order => Number(order.trang_thai) === 3)
+            .reduce((acc, order) => acc + (order.tong_tien || 0), 0);
+          const orderCount = ordersData.filter(order => Number(order.trang_thai) !== 4).length;
+          setStats({ totalSpent, orderCount });
         }
 
         if (resAddresses.ok) {
           const addrs = await resAddresses.json();
           setAddresses(addrs);
+        }
+
+        if (resWarranties.ok) {
+          const wData = await resWarranties.json();
+          setWarranties(wData);
+        }
+
+        if (resWarrantyReqs.ok) {
+          const wReqs = await resWarrantyReqs.json();
+          setWarrantyRequests(wReqs);
         }
       } catch (err) {
         console.error("Lỗi tải thông tin:", err);
@@ -420,6 +452,144 @@ export default function Profile() {
     );
   };
 
+  const renderWarranties = () => {
+    const activeWarranties = warranties.filter(w => w.trang_thai_don_hang !== 4);
+    return (
+      <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
+        <h3 className="text-lg font-bold text-slate-800 mb-6 border-b border-slate-100 pb-4">Sản phẩm Bảo hành</h3>
+        {activeWarranties.length === 0 ? (
+          <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-200">
+            <p className="text-slate-500 mb-4">Bạn chưa có sản phẩm nào trong diện bảo hành.</p>
+            <Link to="/san-pham" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">Mua sắm ngay</Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {activeWarranties.map((w) => {
+              const ngayMua = new Date(w.ngay_mua);
+              const ngayKichHoat = w.ngay_kich_hoat ? new Date(w.ngay_kich_hoat) : null;
+              
+              // Calculate expiration date if activated
+              let ngayHetHan = null;
+              let isValid = false;
+              if (ngayKichHoat) {
+                ngayHetHan = new Date(ngayKichHoat);
+                ngayHetHan.setMonth(ngayHetHan.getMonth() + w.thoi_han_thang);
+                isValid = ngayHetHan > new Date();
+              }
+
+              return (
+                <div key={w.ma_bao_hanh} className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow relative">
+                  {/* Dấu hiệu trạng thái */}
+                  <div className={`absolute top-0 right-0 px-3 py-1 rounded-bl-xl text-xs font-bold text-white shadow-sm
+                    ${w.trang_thai_don_hang === 4 ? 'bg-red-500' : (ngayKichHoat ? (isValid ? 'bg-emerald-500' : 'bg-slate-400') : 'bg-amber-500')}
+                  `}>
+                    {w.trang_thai_don_hang === 4 ? 'Hủy' : (ngayKichHoat ? (isValid ? 'Đang bảo hành' : 'Hết hạn') : 'Chưa kích hoạt')}
+                  </div>
+
+                  <div className="flex gap-4 p-4">
+                    <img 
+                      src={w.hinh_anh_url ? (w.hinh_anh_url.startsWith('/uploads') ? `${API_URL}${w.hinh_anh_url}` : w.hinh_anh_url) : "https://via.placeholder.com/150"} 
+                      alt={w.san_pham_ten} 
+                      className="w-20 h-20 object-cover rounded-lg bg-slate-100 border border-slate-200"
+                      onError={(e) => { e.target.src = '/placeholder.png'; e.target.onerror = null; }}
+                    />
+                    <div className="flex-1 min-w-0 pr-8">
+                      <h4 className="font-bold text-slate-800 text-base line-clamp-1 truncate" title={w.san_pham_ten}>{w.san_pham_ten}</h4>
+                      {w.phan_loai && (
+                        <p className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded inline-block mt-1 mb-1 truncate max-w-full">{w.phan_loai}</p>
+                      )}
+                      
+                      <div className="mt-2 space-y-1">
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-slate-500">Mã BH:</span>
+                          <span className="font-mono font-bold text-slate-800">{w.ma_bao_hanh}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-slate-500">Mã ĐH:</span>
+                          <span className="font-mono text-blue-700 font-bold hover:underline cursor-pointer" onClick={() => {
+                            const order = orders.find(o => o.id === w.don_hang_id);
+                            if (order) {
+                              setSelectedOrder(order);
+                            } else {
+                              navigate('/orders');
+                            }
+                          }}>
+                            #{w.don_hang_id.split('-')[0].toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-slate-500">Thời hạn:</span>
+                          <span className="font-medium text-slate-800">{w.thoi_han_thang} tháng</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Hiển thị Yêu cầu bảo hành hiện có */}
+                  {warrantyRequests.filter(req => req.bao_hanh_id === w.ma_bao_hanh).length > 0 && (
+                    <div className="bg-blue-50/50 px-4 py-3 border-t border-blue-100/50">
+                      <p className="text-xs font-bold text-blue-800 mb-2 uppercase tracking-wide">Lịch sử Yêu cầu bảo hành</p>
+                      <div className="space-y-2">
+                        {warrantyRequests.filter(req => req.bao_hanh_id === w.ma_bao_hanh).map(req => (
+                          <div key={req.id} className="bg-white p-2 rounded border border-blue-100 text-sm">
+                            <div className="flex justify-between items-center mb-1">
+                              <span className="text-xs text-slate-500">{new Date(req.thoi_gian_tao).toLocaleDateString('vi-VN')}</span>
+                              <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase
+                                ${req.trang_thai === 1 ? 'bg-amber-100 text-amber-700' : 
+                                  req.trang_thai === 2 ? 'bg-blue-100 text-blue-700' : 
+                                  req.trang_thai === 3 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}
+                              `}>
+                                {req.trang_thai === 1 ? 'Chờ xử lý' : req.trang_thai === 2 ? 'Đang xử lý' : req.trang_thai === 3 ? 'Hoàn tất' : 'Từ chối'}
+                              </span>
+                            </div>
+                            <p className="text-slate-700"><span className="font-medium">Nội dung:</span> {req.ghi_chu_khach_hang || 'Không có ghi chú'}</p>
+                            {req.ghi_chu_admin && (
+                              <div className="mt-1 p-1.5 bg-slate-50 rounded text-xs border border-slate-100">
+                                <span className="font-semibold text-slate-700">Phản hồi:</span> <span className="text-slate-600">{req.ghi_chu_admin}</span>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="bg-slate-50 px-4 py-3 border-t border-slate-100 text-sm">
+                    {ngayKichHoat ? (
+                      <>
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-500">Hết hạn vào:</span>
+                          <span className={`font-bold ${isValid ? 'text-emerald-600' : 'text-slate-500'}`}>
+                            {ngayHetHan.toLocaleDateString('vi-VN')}
+                          </span>
+                        </div>
+                        
+                        {isValid && (
+                          <div className="mt-3 text-right">
+                            <button 
+                              onClick={() => setSelectedWarranty(w.ma_bao_hanh)}
+                              className="text-xs font-medium bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700 transition-colors"
+                            >
+                              Yêu cầu bảo hành
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-amber-600 font-medium text-center italic text-xs">
+                        Bảo hành sẽ kích hoạt khi đơn hàng hoàn tất.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderEditProfile = () => (
     <div className="p-6 md:p-8 animate-fade-in">
       <div className="flex gap-8 border-b border-slate-100 mb-6">
@@ -516,6 +686,11 @@ export default function Profile() {
                 <svg className="w-5 h-5 text-blue-800" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
                 Đơn Mua
               </button>
+
+              <button onClick={() => setActiveTab('warranties')} className={`w-full flex items-center gap-2 px-2 py-2 mt-2 rounded transition-colors ${activeTab === 'warranties' ? 'text-blue-800 font-semibold' : 'text-slate-800 font-semibold hover:text-blue-800'}`}>
+                <svg className="w-5 h-5 text-blue-800" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                Bảo Hành
+              </button>
               
               <button 
                 onClick={() => {
@@ -534,6 +709,7 @@ export default function Profile() {
           <div className="flex-1 min-w-0 bg-white rounded shadow-sm border border-slate-200">
             {activeTab === 'info' && renderProfileInfo()}
             {activeTab === 'orders' && renderOrderHistory()}
+            {activeTab === 'warranties' && renderWarranties()}
             {activeTab === 'addresses' && renderAddresses()}
             {activeTab === 'edit' && renderEditProfile()}
           </div>
@@ -557,6 +733,16 @@ export default function Profile() {
                 <div className="text-right">
                   <p className="text-sm text-slate-500 mb-1">Ngày đặt hàng</p>
                   <p className="font-bold text-slate-800">{new Date(selectedOrder.thoi_gian_tao || selectedOrder.ngay_dat).toLocaleString('vi-VN')}</p>
+                </div>
+              </div>
+
+              {/* Thông tin nhận hàng */}
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <h3 className="font-bold text-slate-800 mb-2 text-sm uppercase">Thông tin nhận hàng</h3>
+                <div className="space-y-1.5 text-sm text-slate-600">
+                  <p><span className="font-semibold text-slate-700">Người nhận:</span> {selectedOrder.nguoi_nhan || user?.ho_ten || 'N/A'}</p>
+                  <p><span className="font-semibold text-slate-700">Số điện thoại:</span> {selectedOrder.so_dien_thoai || user?.so_dien_thoai || 'N/A'}</p>
+                  <p><span className="font-semibold text-slate-700">Địa chỉ giao hàng:</span> {[selectedOrder.so_nha_ten_duong, selectedOrder.phuong_xa, selectedOrder.quan_huyen, selectedOrder.tinh_thanh].filter(Boolean).join(', ') || 'Chưa cập nhật'}</p>
                 </div>
               </div>
 
@@ -624,13 +810,21 @@ export default function Profile() {
               })()}
             </div>
             
-            <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+            <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+              <button onClick={() => setIsInvoiceOpen(true)} className="px-6 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-medium flex items-center gap-2">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                Xem hóa đơn
+              </button>
               <button onClick={() => setSelectedOrder(null)} className="px-6 py-2.5 bg-slate-800 text-white rounded-xl hover:bg-slate-900 transition-colors font-medium">
                 Đóng lại
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {isInvoiceOpen && selectedOrder && (
+        <InvoiceModal isOpen={true} order={selectedOrder} onClose={() => setIsInvoiceOpen(false)} />
       )}
 
       {/* Address Form Modal */}
@@ -659,32 +853,53 @@ export default function Profile() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Tỉnh/Thành phố</label>
-                  <input type="text" required value={addressForm.tinh_thanh} onChange={e => setAddressForm({...addressForm, tinh_thanh: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Tỉnh/Thành phố" />
+                  <select 
+                    required 
+                    value={addressForm.tinh_thanh} 
+                    onChange={e => setAddressForm({...addressForm, tinh_thanh: e.target.value, quan_huyen: ''})} 
+                    className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-[#1e3a8a] focus:border-[#1e3a8a] outline-none bg-white"
+                  >
+                    <option value="">-- Chọn Tỉnh / Thành phố --</option>
+                    {VIETNAM_PROVINCES.map(p => (
+                      <option key={p.name} value={p.name}>{p.name}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Quận/Huyện</label>
-                  <input type="text" required value={addressForm.quan_huyen} onChange={e => setAddressForm({...addressForm, quan_huyen: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Quận/Huyện" />
+                  <select 
+                    required 
+                    value={addressForm.quan_huyen} 
+                    onChange={e => setAddressForm({...addressForm, quan_huyen: e.target.value})} 
+                    disabled={!addressForm.tinh_thanh}
+                    className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-[#1e3a8a] focus:border-[#1e3a8a] outline-none bg-white disabled:bg-slate-100"
+                  >
+                    <option value="">-- Chọn Quận / Huyện / TP --</option>
+                    {availableDistricts.map(d => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">Phường/Xã</label>
-                <input type="text" required value={addressForm.phuong_xa} onChange={e => setAddressForm({...addressForm, phuong_xa: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Phường/Xã" />
+                <input type="text" required value={addressForm.phuong_xa} onChange={e => setAddressForm({...addressForm, phuong_xa: e.target.value})} className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-[#1e3a8a] focus:border-[#1e3a8a] outline-none" placeholder="Phường/Xã" />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">Địa chỉ cụ thể</label>
-                <textarea required value={addressForm.so_nha_ten_duong} onChange={e => setAddressForm({...addressForm, so_nha_ten_duong: e.target.value})} rows="2" className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Số nhà, Tên đường..."></textarea>
+                <textarea required value={addressForm.so_nha_ten_duong} onChange={e => setAddressForm({...addressForm, so_nha_ten_duong: e.target.value})} rows="2" className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-[#1e3a8a] focus:border-[#1e3a8a] outline-none" placeholder="Số nhà, Tên đường..."></textarea>
               </div>
 
               <div className="flex items-center gap-2 pt-2">
-                <input type="checkbox" id="la_mac_dinh" checked={addressForm.la_mac_dinh} onChange={e => setAddressForm({...addressForm, la_mac_dinh: e.target.checked})} className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500" />
+                <input type="checkbox" id="la_mac_dinh" checked={addressForm.la_mac_dinh} onChange={e => setAddressForm({...addressForm, la_mac_dinh: e.target.checked})} className="w-4 h-4 text-[#1e3a8a] rounded border-slate-300 focus:ring-[#1e3a8a]" />
                 <label htmlFor="la_mac_dinh" className="text-sm text-slate-700 font-medium cursor-pointer">Đặt làm địa chỉ mặc định</label>
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">
                 <button type="button" onClick={() => setShowAddressModal(false)} className="px-5 py-2.5 rounded-lg text-slate-600 font-medium hover:bg-slate-100 transition-colors">Hủy</button>
-                <button type="submit" className="px-5 py-2.5 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors shadow-sm">
+                <button type="submit" className="px-5 py-2.5 rounded-lg bg-[#1e3a8a] text-white font-medium hover:bg-[#172e6e] transition-colors shadow-sm">
                   {editingAddress ? 'Lưu thay đổi' : 'Hoàn thành'}
                 </button>
               </div>
@@ -712,6 +927,123 @@ export default function Profile() {
                   className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
                 >
                   Đồng ý xóa
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Warranty Request Modal */}
+      {selectedWarranty && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onClick={() => setSelectedWarranty(null)}>
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="p-4 border-b flex justify-between items-center bg-slate-50">
+              <h3 className="font-bold text-slate-800">Yêu cầu bảo hành</h3>
+              <button onClick={() => setSelectedWarranty(null)} className="text-slate-400 hover:text-slate-600">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="p-6">
+              <p className="text-sm text-slate-600 mb-4">
+                Vui lòng mô tả chi tiết vấn đề bạn đang gặp phải. Bạn có thể đính kèm hình ảnh (không bắt buộc).
+              </p>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Mô tả vấn đề</label>
+                  <textarea 
+                    value={warrantyNote}
+                    onChange={(e) => setWarrantyNote(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 min-h-[100px]"
+                    placeholder="VD: Chân ghế bị lỏng, kêu cọt kẹt..."
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Hình ảnh đính kèm (Tùy chọn)</label>
+                  <input 
+                    type="file" 
+                    accept="image/*"
+                    onChange={(e) => setWarrantyImage(e.target.files[0])}
+                    className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                  />
+                  {warrantyImage && (
+                    <p className="mt-2 text-xs text-slate-500">Đã chọn: {warrantyImage.name}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-6 flex justify-end gap-3">
+                <button 
+                  onClick={() => setSelectedWarranty(null)}
+                  className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-medium transition-colors"
+                >
+                  Hủy
+                </button>
+                <button 
+                  onClick={async () => {
+                    if (!warrantyNote.trim() && !warrantyImage) {
+                      alert('Vui lòng nhập mô tả hoặc đính kèm hình ảnh.');
+                      return;
+                    }
+                    setSubmittingWarranty(true);
+                    try {
+                      let hinh_anh_url = '';
+                      if (warrantyImage) {
+                        const formData = new FormData();
+                        formData.append('file', warrantyImage);
+                        const uploadRes = await fetch(`${API_URL}/api/upload/customer`, {
+                          method: 'POST',
+                          headers: { 'Authorization': `Bearer ${token}` },
+                          body: formData
+                        });
+                        if (uploadRes.ok) {
+                          const uploadData = await uploadRes.json();
+                          hinh_anh_url = uploadData.url;
+                        } else {
+                          throw new Error('Lỗi tải ảnh lên');
+                        }
+                      }
+
+                      const res = await fetch(`${API_URL}/api/warranties/requests`, {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify({
+                          bao_hanh_id: selectedWarranty,
+                          ghi_chu: warrantyNote,
+                          hinh_anh_url
+                        })
+                      });
+
+                      if (res.ok) {
+                        alert('Gửi yêu cầu bảo hành thành công!');
+                        setSelectedWarranty(null);
+                        setWarrantyNote('');
+                        setWarrantyImage(null);
+                        const resReqs = await fetch(`${API_URL}/api/warranties/my-requests`, {
+                          headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        if (resReqs.ok) setWarrantyRequests(await resReqs.json());
+                      } else {
+                        throw new Error('Không thể gửi yêu cầu');
+                      }
+                    } catch (error) {
+                      console.error('Lỗi gửi YCBH:', error);
+                      alert('Lỗi: ' + error.message);
+                    } finally {
+                      setSubmittingWarranty(false);
+                    }
+                  }}
+                  disabled={submittingWarranty}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                >
+                  {submittingWarranty ? 'Đang gửi...' : 'Gửi yêu cầu'}
                 </button>
               </div>
             </div>

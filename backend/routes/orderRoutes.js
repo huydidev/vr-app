@@ -1,5 +1,5 @@
 import express from 'express';
-import { createOrder, getMyOrders, getAllOrders, updateOrderStatus, getOrderStats, getOrderById, getMyAddresses, applyPromo, mockPayment, getOrdersByUser } from '../controllers/orderController.js';
+import { createOrder, getMyOrders, getAllOrders, updateOrderStatus, getOrderStats, getOrderById, getMyAddresses, applyPromo, mockPayment, getOrdersByUser, getMyWarranties } from '../controllers/orderController.js';
 import { authMiddleware } from '../controllers/authController.js';
 
 const router = express.Router();
@@ -12,6 +12,9 @@ router.get('/my-addresses', getMyAddresses);
 
 // Lấy lịch sử đơn hàng của User đang đăng nhập
 router.get('/my-orders', getMyOrders);
+
+// Lấy lịch sử bảo hành của User đang đăng nhập
+router.get('/my-warranties', getMyWarranties);
 
 // Kiểm tra mã khuyến mãi
 router.post('/apply-promo', applyPromo);

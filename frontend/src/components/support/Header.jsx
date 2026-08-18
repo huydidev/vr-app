@@ -16,9 +16,10 @@ import { useAuth } from "@/hooks/useAuth";
 
 export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [categories, setCategories] = useState([]);
-  const [topBanner, setTopBanner] = useState("Miễn phí vận chuyển toàn quốc cho đơn hàng từ 5.000.000đ");
+  const [topBanner, setTopBanner] = useState("Miễn phí vận chuyển toàn quốc cho tất cả đơn hàng");
   const [cartCount, setCartCount] = useState(0);
   const navigate = useNavigate();
   const location = useLocation();
@@ -221,9 +222,19 @@ export default function Header() {
                 </Link>
               )}
             </div>
+            {/* Mobile Search Toggle */}
+            <button
+              className="lg:hidden p-2 -mr-1 text-white hover:bg-white/10 rounded-full transition-colors"
+              onClick={() => {
+                setIsMobileSearchOpen(!isMobileSearchOpen);
+                if (isMobileMenuOpen) setIsMobileMenuOpen(false);
+              }}
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            </button>
             
-            <Link to="/cart" className="relative flex items-center justify-center w-10 h-10 bg-white hover:bg-gray-100 text-[#1e3a8a] rounded-full transition-colors shadow-sm">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+            <Link to="/cart" className="relative flex items-center justify-center w-9 h-9 md:w-10 md:h-10 bg-white hover:bg-gray-100 text-[#1e3a8a] rounded-full transition-colors shadow-sm">
+              <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
               {cartCount > 0 && (
                 <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-[20px] h-5 px-1 text-[11px] font-bold text-white bg-red-500 rounded-full shadow-sm border border-white">
                   {cartCount > 99 ? '99+' : cartCount}
@@ -233,8 +244,11 @@ export default function Header() {
 
             {/* Mobile menu trigger */}
             <button
-              className="block lg:hidden p-2 -mr-2 text-white"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="block lg:hidden p-2 -mr-2 text-white hover:bg-white/10 rounded-full transition-colors"
+              onClick={() => {
+                setIsMobileMenuOpen(!isMobileMenuOpen);
+                if (isMobileSearchOpen) setIsMobileSearchOpen(false);
+              }}
             >
               {isMobileMenuOpen ? (
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -244,6 +258,27 @@ export default function Header() {
             </button>
           </div>
         </div>
+
+      {isMobileSearchOpen && (
+        <div className="lg:hidden bg-[#1e3a8a] border-t border-white/10 p-4 absolute top-full left-0 w-full z-40 shadow-md animate-in fade-in slide-in-from-top-2">
+          <form onSubmit={(e) => {
+            handleSearch(e);
+            setIsMobileSearchOpen(false);
+          }} className="w-full relative">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="block w-full pl-4 pr-10 py-2.5 border border-white/20 rounded bg-white/10 text-sm focus:outline-none focus:ring-1 focus:ring-white focus:border-white transition-colors text-white placeholder:text-white/70"
+              placeholder="Tìm kiếm sản phẩm..."
+              autoFocus
+            />
+            <button type="submit" className="absolute inset-y-0 right-0 pr-3 flex items-center text-white/70 hover:text-white">
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+            </button>
+          </form>
+        </div>
+      )}
       {isMobileMenuOpen && (
         <nav className="lg:hidden bg-white border-t border-gray-100 p-4 space-y-4 absolute top-full left-0 w-full z-40 shadow-md">
 

@@ -194,15 +194,6 @@ export default function ProductManage() {
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button 
-                        onClick={() => {
-                          setSelectedProductForPrice(p);
-                          setIsPriceModalOpen(true);
-                        }}
-                        className="px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded transition-colors"
-                      >
-                        Giá
-                      </button>
-                      <button 
                         onClick={() => { setEditProductId(p.id); setIsProductFormOpen(true); }}
                         className="px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded transition-colors"
                       >
@@ -242,6 +233,7 @@ export default function ProductManage() {
           setEditProductId(id);
           setIsProductFormOpen(true);
         }}
+        onRefresh={() => fetchProducts()}
       />
 
       <ProductForm 

@@ -29,14 +29,14 @@ export default function BlogDetail() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 md:px-8 pt-0 pb-8">
-      <Link to="/blog" className="inline-flex items-center text-sm font-semibold text-blue-600 hover:text-blue-700 mb-4 transition-colors">
+      <Link to="/blog" className="inline-flex items-center text-sm font-semibold text-[#1e3a8a] hover:text-[#172e6e] mb-4 transition-colors">
         <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
         Trở về Tin tức
       </Link>
 
       <div className="space-y-6">
         <div className="flex items-center gap-3">
-          <span className="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-full">
+          <span className="px-3 py-1 bg-[#1e3a8a]/10 text-[#1e3a8a] text-xs font-bold rounded-full">
             {post.danh_muc || 'Tin tức'}
           </span>
           <span className="text-slate-400 text-sm font-medium">
@@ -48,10 +48,37 @@ export default function BlogDetail() {
           {post.tieu_de}
         </h1>
 
-        <div className="prose prose-slate prose-lg max-w-none prose-headings:font-bold prose-a:text-blue-600 hover:prose-a:text-blue-700">
+        <div className="prose prose-slate prose-lg max-w-none prose-headings:font-bold prose-a:text-blue-600 hover:prose-a:text-blue-700 blog-content-wrapper">
+          <style>{`
+            .blog-content-wrapper img {
+              display: block !important;
+              margin-left: auto !important;
+              margin-right: auto !important;
+              border-radius: 0 !important; /* bỏ bo góc */
+              width: auto !important;
+              max-width: 100% !important;
+              height: auto !important;
+            }
+            .blog-content-wrapper p:has(img) {
+              text-align: center !important;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+            }
+            .blog-content-wrapper p:has(img) em,
+            .blog-content-wrapper p:has(img) span,
+            .blog-content-wrapper p:has(img) br + text {
+              display: block;
+              text-align: center;
+              margin-top: 0.5rem;
+              color: #64748b; /* slate-500 for caption */
+              font-size: 0.875rem; /* text-sm */
+            }
+          `}</style>
           {/* Tạm thời render plain text vì CSDL chưa có HTML editor, nhưng sẽ support sẵn layout */}
           {post.noi_dung ? (
-            <div dangerouslySetInnerHTML={{ __html: post.noi_dung.replace(/src="\/uploads\//g, `src="${API_URL}/uploads/`) }}></div>
+            <div dangerouslySetInnerHTML={{ __html: post.noi_dung.replace(/src="([^"]*?)\/uploads\//g, `src="${API_URL}/uploads/`) }}></div>
           ) : (
             <p className="text-slate-500 italic">Đang cập nhật nội dung chi tiết...</p>
           )}

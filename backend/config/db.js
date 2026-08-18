@@ -16,14 +16,23 @@ const db = new sqlite3.Database(dbPath, (err) => {
   }
 });
 
-// Hàm để run query dạng Promise (dễ dùng với async/await)
 export const query = (sql, params = []) => {
   return new Promise((resolve, reject) => {
     db.all(sql, params, (err, rows) => {
       if (err) {
         reject(err);
       } else {
-        resolve(rows);
+        const formattedRows = rows?.map(row => {
+          if (!row || typeof row !== 'object') return row;
+          const newRow = { ...row };
+          for (const key in newRow) {
+            if (typeof newRow[key] === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?$/.test(newRow[key])) {
+              newRow[key] = newRow[key].replace(' ', 'T') + 'Z';
+            }
+          }
+          return newRow;
+        });
+        resolve(formattedRows);
       }
     });
   });

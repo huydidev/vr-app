@@ -236,7 +236,7 @@ export default function CustomerManage() {
                   <div className="space-y-3 text-sm">
                     <div className="flex justify-between items-center">
                       <span className="text-blue-700 font-medium">Tổng số đơn hàng:</span>
-                      <span className="font-bold text-blue-900 text-base">{userOrdersList.length}</span>
+                      <span className="font-bold text-blue-900 text-base">{userOrdersList.filter(o => Number(o.trang_thai) !== 4).length}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-blue-700 font-medium">Tổng chi tiêu:</span>

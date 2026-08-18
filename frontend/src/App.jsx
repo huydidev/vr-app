@@ -9,6 +9,8 @@ import ProductManage from "./pages/admin/ProductManage";
 import ProductForm from "./pages/admin/ProductForm";
 import ProductTypeManage from "./pages/admin/ProductTypeManage.jsx";
 import OrderManage from "./pages/admin/OrderManage";
+import WarrantyManage from "./pages/admin/WarrantyManage";
+import AdminChat from "./pages/admin/AdminChat.jsx";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import CustomerManage from "./pages/admin/CustomerManage";
 import PromotionManage from "./pages/admin/PromotionManage";
@@ -16,6 +18,7 @@ import CMSManage from "./pages/admin/CMSManage";
 import PaymentManage from "./pages/admin/PaymentManage";
 import ReportManage from "./pages/admin/ReportManage";
 import SettingsManage from "./pages/admin/SettingsManage";
+import ImportManage from "./pages/admin/ImportManage";
 
 import { AuthProvider } from "./context/AuthContext.jsx";
 import ProtectedRoute from "./components/auth/ProtectedRoute.jsx";
@@ -78,6 +81,9 @@ function App() {
               <Route path="products/new" element={<ProductForm />} />
               <Route path="products/edit/:id" element={<ProductForm />} />
               <Route path="orders" element={<OrderManage />} />
+              <Route path="imports" element={<ImportManage />} />
+              <Route path="warranties" element={<WarrantyManage />} />
+              <Route path="chat" element={<AdminChat />} />
               <Route path="customers" element={<CustomerManage />} />
               <Route path="promotions" element={<PromotionManage />} />
               <Route path="cms" element={<CMSManage />} />

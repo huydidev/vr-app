@@ -1,7 +1,7 @@
 const MODES = [
   { key: "image", label: "Ảnh" },
-  { key: "3d", label: "Xem 3D" },
-  { key: "ar", label: "Thử trong phòng" },
+  // { key: "3d", label: "Xem 3D" }, // Ẩn nút xem 3D theo yêu cầu
+  { key: "ar", label: "Thử trong không gian thực" },
 ];
 
 export default function ModeToggle({ mode, onChange }) {

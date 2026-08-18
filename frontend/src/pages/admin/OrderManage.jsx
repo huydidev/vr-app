@@ -1,7 +1,8 @@
 import { API_URL } from '../../config';
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '@/hooks/useAuth';
+import InvoiceModal from '../../components/support/InvoiceModal';
 
 export default function OrderManage() {
   const [orders, setOrders] = useState([]);
@@ -12,6 +13,7 @@ export default function OrderManage() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [orderDetail, setOrderDetail] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
 
   const { token } = useAuth();
 
@@ -242,12 +244,21 @@ export default function OrderManage() {
               <h2 className="text-lg font-bold text-slate-800">
                 Chi tiết Đơn hàng <span className="font-mono text-[#1e3a8a]">#{selectedOrder.split('-')[0].toUpperCase()}</span>
               </h2>
-              <button 
-                onClick={() => { setSelectedOrder(null); setOrderDetail(null); }}
-                className="text-slate-400 hover:text-slate-600 bg-white p-1 rounded-full shadow-sm"
-              >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
+              <div className="flex gap-2">
+                <button 
+                  onClick={() => setIsInvoiceOpen(true)}
+                  className="px-4 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold rounded-lg transition-colors border border-rose-200 text-sm flex items-center gap-2"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                  Xem Hóa Đơn
+                </button>
+                <button 
+                  onClick={() => { setSelectedOrder(null); setOrderDetail(null); }}
+                  className="text-slate-400 hover:text-slate-600 bg-white p-1.5 rounded-full shadow-sm"
+                >
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+              </div>
             </div>
             
             <div className="flex-1 flex flex-col md:flex-row p-6 gap-6 overflow-hidden">
@@ -273,6 +284,18 @@ export default function OrderManage() {
                               <p className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded inline-block w-fit mb-1">{item.phan_loai}</p>
                             )}
                             <p className="text-sm text-slate-500">SL: {item.so_luong} x <span className="font-medium text-blue-700">{item.gia_luc_mua.toLocaleString('vi-VN')} ₫</span></p>
+                            {item.ma_bao_hanh_list && item.ma_bao_hanh_list.length > 0 && (
+                              <div className="mt-2 text-xs">
+                                <p className="text-slate-500 mb-1">Mã sản phẩm giao (Mã bảo hành):</p>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {item.ma_bao_hanh_list.map((ma, i) => (
+                                    <span key={i} className="font-mono bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded text-[10px] font-bold">
+                                      {ma}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                           </div>
                           <div className="font-bold text-slate-900">
                             {(item.so_luong * item.gia_luc_mua).toLocaleString('vi-VN')} ₫
@@ -339,6 +362,14 @@ export default function OrderManage() {
           </div>
         </div>,
         document.body
+      )}
+
+      {orderDetail && (
+        <InvoiceModal 
+          isOpen={isInvoiceOpen} 
+          onClose={() => setIsInvoiceOpen(false)} 
+          order={orderDetail} 
+        />
       )}
     </div>
   );

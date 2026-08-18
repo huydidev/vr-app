@@ -11,6 +11,107 @@ const generateProductId = async () => {
   return `SP${nextNumber.toString().padStart(6, '0')}`;
 };
 
+const cleanLabel = (str) => {
+  if (!str) return '';
+  return String(str)
+    .replace(/Size:\s*/gi, '')
+    .replace(/Màu:\s*/gi, '')
+    .replace(/Chất liệu:\s*/gi, '')
+    .replace(/Vật liệu:\s*/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+};
+
+const computeBasePriceFromOptions = (p) => {
+  if (!p) return p;
+  let dsPhanLoai = [];
+  try {
+    dsPhanLoai = p.ds_phan_loai ? (typeof p.ds_phan_loai === 'string' ? JSON.parse(p.ds_phan_loai) : p.ds_phan_loai) : [];
+  } catch (e) {
+    dsPhanLoai = [];
+  }
+  if (Array.isArray(dsPhanLoai) && dsPhanLoai.length > 0) {
+    const positivePrices = dsPhanLoai
+      .map(pl => Number(pl.gia) || 0)
+      .filter(price => price > 0);
+    if (positivePrices.length > 0) {
+      p.gia = Math.min(...positivePrices);
+    }
+  }
+  return p;
+};
+
+const findOptionIndex = (dsPhanLoai, phan_loai_ten) => {
+  if (!dsPhanLoai || !Array.isArray(dsPhanLoai) || !phan_loai_ten) return -1;
+  const target = cleanLabel(phan_loai_ten);
+  return dsPhanLoai.findIndex((pl, idx) => {
+    const labelSimple = [
+      ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => k.ten || k) : []),
+      ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => m.ten || m) : []),
+      ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => c.ten || c) : [])
+    ].join(' - ');
+
+    const defaultLabel = `Cấu hình ${idx + 1}`;
+    const cleanedSimple = cleanLabel(labelSimple);
+    const cleanedDefault = cleanLabel(defaultLabel);
+    const cleanedTen = cleanLabel(pl.ten);
+
+    return cleanedSimple === target || cleanedDefault === target || cleanedTen === target ||
+           cleanedSimple.includes(target) || target.includes(cleanedSimple);
+  });
+};
+
+const enrichProductWithLatestImportPrices = async (prod) => {
+  if (!prod || !prod.id) return prod;
+  try {
+    const importHistory = await query(
+      'SELECT phan_loai_ten, gia_nhap FROM LichSuNhapHang WHERE san_pham_id = ? ORDER BY id DESC',
+      [prod.id]
+    );
+    if (importHistory.length > 0) {
+      const latestBase = importHistory.find(h => !h.phan_loai_ten || h.phan_loai_ten === 'Mặc định' || h.phan_loai_ten === '');
+      if (latestBase && latestBase.gia_nhap !== undefined && latestBase.gia_nhap !== null && latestBase.gia_nhap !== '') {
+        prod.gia_nhap = Number(latestBase.gia_nhap);
+      } else if (importHistory[0].gia_nhap !== undefined && importHistory[0].gia_nhap !== null && importHistory[0].gia_nhap !== '') {
+        prod.gia_nhap = Number(importHistory[0].gia_nhap);
+      }
+
+      if (Array.isArray(prod.ds_phan_loai) && prod.ds_phan_loai.length > 0) {
+        for (let idx = 0; idx < prod.ds_phan_loai.length; idx++) {
+          const pl = prod.ds_phan_loai[idx];
+          const labelSimple = [
+            ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => k.ten || k) : []),
+            ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => m.ten || m) : []),
+            ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => c.ten || c) : [])
+          ].join(' - ');
+
+          const defaultLabel = `Cấu hình ${idx + 1}`;
+          const targetCleaned = cleanLabel(labelSimple || defaultLabel || pl.ten);
+
+          const latestOptHistory = importHistory.find(h => {
+            if (!h.phan_loai_ten) return false;
+            const hCleaned = cleanLabel(h.phan_loai_ten);
+            return hCleaned === targetCleaned || hCleaned === cleanLabel(defaultLabel) ||
+                   hCleaned.includes(targetCleaned) || targetCleaned.includes(hCleaned);
+          });
+
+          if (latestOptHistory && latestOptHistory.gia_nhap !== undefined && latestOptHistory.gia_nhap !== null && latestOptHistory.gia_nhap !== '') {
+            pl.gia_nhap = Number(latestOptHistory.gia_nhap);
+          } else if (pl.gia_nhap === undefined || pl.gia_nhap === null || pl.gia_nhap === 0 || pl.gia_nhap === '') {
+            if (prod.gia_nhap !== undefined && prod.gia_nhap !== null && prod.gia_nhap !== '') {
+              pl.gia_nhap = Number(prod.gia_nhap);
+            }
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Lỗi khi enrich giá nhập:', err);
+  }
+  return prod;
+};
+
 // GET /api/products
 export const getAllProducts = async (req, res) => {
   try {
@@ -32,6 +133,7 @@ export const getAllProducts = async (req, res) => {
 
     // Parse JSON ds_hinh_anh and apply promo
     const formattedProducts = products.map(p => {
+      computeBasePriceFromOptions(p);
       let max_discount_amount = 0;
       let phan_tram_giam = 0;
       for (const promo of promos) {
@@ -63,6 +165,8 @@ export const getAllProducts = async (req, res) => {
         gia_khuyen_mai: max_discount_amount > 0 ? p.gia - max_discount_amount : null
       };
     });
+
+    await Promise.all(formattedProducts.map(p => enrichProductWithLatestImportPrices(p)));
     
     res.json(formattedProducts);
   } catch (error) {
@@ -98,6 +202,7 @@ export const getProductById = async (req, res) => {
     try { product.ds_mau_sac = product.ds_mau_sac ? JSON.parse(product.ds_mau_sac) : []; } catch(e) { product.ds_mau_sac = []; }
     try { product.ds_chat_lieu = product.ds_chat_lieu ? JSON.parse(product.ds_chat_lieu) : []; } catch(e) { product.ds_chat_lieu = []; }
     try { product.ds_phan_loai = product.ds_phan_loai ? JSON.parse(product.ds_phan_loai) : []; } catch(e) { product.ds_phan_loai = []; }
+    computeBasePriceFromOptions(product);
 
     // Kiểm tra KM
     const today = new Date().toISOString().split('T')[0];
@@ -136,6 +241,8 @@ export const getProductById = async (req, res) => {
       product.giam_toi_da = giam_toi_da_info;
     }
 
+    await enrichProductWithLatestImportPrices(product);
+
     res.json(product);
   } catch (error) {
     console.error('Lỗi lấy chi tiết sản phẩm:', error);
@@ -151,26 +258,35 @@ export const createProduct = async (req, res) => {
       return res.status(403).json({ message: 'Chỉ Admin mới có quyền thực hiện' });
     }
 
-    const { ten, mo_ta, gia_nhap, gia, danh_muc, loai_san_pham, hinh_anh_url, has_3d, mo_hinh_url, ios_mo_hinh_url, ton_kho, ds_hinh_anh, ds_kich_thuoc, ds_mau_sac, ds_chat_lieu, ds_phan_loai } = req.body;
+    const { ten, mo_ta, gia_nhap, gia, danh_muc, loai_san_pham, hinh_anh_url, has_3d, mo_hinh_url, ios_mo_hinh_url, ton_kho, bao_hanh, ds_hinh_anh, ds_kich_thuoc, ds_mau_sac, ds_chat_lieu, ds_phan_loai } = req.body;
     
-    if (!ten || gia === undefined) {
-      return res.status(400).json({ message: 'Vui lòng nhập tên và giá sản phẩm' });
+    if (!ten) {
+      return res.status(400).json({ message: 'Vui lòng nhập tên sản phẩm' });
     }
 
-    const importPrice = gia_nhap ? parseInt(gia_nhap, 10) : 0;
+    const importPrice = 0;
+    const initialPrice = 0;
     const dsHinhAnhStr = Array.isArray(ds_hinh_anh) ? JSON.stringify(ds_hinh_anh) : '[]';
     
     const dsKichThuocStr = Array.isArray(ds_kich_thuoc) ? JSON.stringify(ds_kich_thuoc) : '[]';
     const dsMauSacStr = Array.isArray(ds_mau_sac) ? JSON.stringify(ds_mau_sac) : '[]';
     const dsChatLieuStr = Array.isArray(ds_chat_lieu) ? JSON.stringify(ds_chat_lieu) : '[]';
-    const dsPhanLoaiStr = Array.isArray(ds_phan_loai) ? JSON.stringify(ds_phan_loai) : '[]';
+    
+    // Set ton_kho = 0, gia = 0, gia_nhap = 0 for all variants initially
+    const cleanedPhanLoai = Array.isArray(ds_phan_loai) ? ds_phan_loai.map(pl => ({
+      ...pl,
+      gia_nhap: 0,
+      gia: 0,
+      ton_kho: 0
+    })) : [];
+    const dsPhanLoaiStr = JSON.stringify(cleanedPhanLoai);
 
     await execute('BEGIN EXCLUSIVE TRANSACTION');
     try {
       const newId = await generateProductId();
       await execute(
-        'INSERT INTO SanPham (id, ten, mo_ta, gia_nhap, gia, danh_muc, loai_san_pham, hinh_anh_url, has_3d, mo_hinh_url, ios_mo_hinh_url, ton_kho, ds_hinh_anh, ds_kich_thuoc, ds_mau_sac, ds_chat_lieu, ds_phan_loai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [newId, ten, mo_ta || '', importPrice, gia, danh_muc || 'Khác', loai_san_pham || '', hinh_anh_url || '', has_3d ? 1 : 0, mo_hinh_url || '', ios_mo_hinh_url || '', ton_kho !== undefined ? ton_kho : 10, dsHinhAnhStr, dsKichThuocStr, dsMauSacStr, dsChatLieuStr, dsPhanLoaiStr]
+        'INSERT INTO SanPham (id, ten, mo_ta, gia_nhap, gia, danh_muc, loai_san_pham, hinh_anh_url, has_3d, mo_hinh_url, ios_mo_hinh_url, ton_kho, bao_hanh, ds_hinh_anh, ds_kich_thuoc, ds_mau_sac, ds_chat_lieu, ds_phan_loai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [newId, ten, mo_ta || '', importPrice, initialPrice, danh_muc || 'Khác', loai_san_pham || '', hinh_anh_url || '', has_3d ? 1 : 0, mo_hinh_url || '', ios_mo_hinh_url || '', 0, bao_hanh !== undefined ? bao_hanh : 0, dsHinhAnhStr, dsKichThuocStr, dsMauSacStr, dsChatLieuStr, dsPhanLoaiStr]
       );
       await execute('COMMIT');
       res.status(201).json({ message: 'Thêm sản phẩm thành công', id: newId });
@@ -193,7 +309,7 @@ export const updateProduct = async (req, res) => {
     }
 
     const { id } = req.params;
-    const { ten, mo_ta, gia_nhap, gia, danh_muc, loai_san_pham, hinh_anh_url, has_3d, mo_hinh_url, ios_mo_hinh_url, ton_kho, nhap_them_ton_kho, ds_hinh_anh, ds_kich_thuoc, ds_mau_sac, ds_chat_lieu, ds_phan_loai } = req.body;
+    const { ten, mo_ta, gia_nhap, gia, danh_muc, loai_san_pham, hinh_anh_url, has_3d, mo_hinh_url, ios_mo_hinh_url, ton_kho, nhap_them_ton_kho, bao_hanh, ds_hinh_anh, ds_kich_thuoc, ds_mau_sac, ds_chat_lieu, ds_phan_loai } = req.body;
 
     const products = await query('SELECT * FROM SanPham WHERE id = ?', [id]);
     if (products.length === 0) {
@@ -220,15 +336,23 @@ export const updateProduct = async (req, res) => {
     const dsChatLieuStr = ds_chat_lieu !== undefined ? (Array.isArray(ds_chat_lieu) ? JSON.stringify(ds_chat_lieu) : ds_chat_lieu) : products[0].ds_chat_lieu;
     const dsPhanLoaiStr = ds_phan_loai !== undefined ? (Array.isArray(ds_phan_loai) ? JSON.stringify(ds_phan_loai) : ds_phan_loai) : products[0].ds_phan_loai;
 
+    let computedPrice = newPrice;
+    if (Array.isArray(ds_phan_loai) && ds_phan_loai.length > 0) {
+      const positivePrices = ds_phan_loai.map(pl => Number(pl.gia) || 0).filter(p => p > 0);
+      if (positivePrices.length > 0) {
+        computedPrice = Math.min(...positivePrices);
+      }
+    }
+
     await execute('BEGIN EXCLUSIVE TRANSACTION');
     try {
       await execute(
-        'UPDATE SanPham SET ten = ?, mo_ta = ?, gia_nhap = ?, gia = ?, danh_muc = ?, loai_san_pham = ?, hinh_anh_url = ?, has_3d = ?, mo_hinh_url = ?, ios_mo_hinh_url = ?, ton_kho = ?, ds_hinh_anh = ?, ds_kich_thuoc = ?, ds_mau_sac = ?, ds_chat_lieu = ?, ds_phan_loai = ? WHERE id = ?',
+        'UPDATE SanPham SET ten = ?, mo_ta = ?, gia_nhap = ?, gia = ?, danh_muc = ?, loai_san_pham = ?, hinh_anh_url = ?, has_3d = ?, mo_hinh_url = ?, ios_mo_hinh_url = ?, ton_kho = ?, bao_hanh = ?, ds_hinh_anh = ?, ds_kich_thuoc = ?, ds_mau_sac = ?, ds_chat_lieu = ?, ds_phan_loai = ? WHERE id = ?',
         [
           ten || products[0].ten,
           mo_ta !== undefined ? mo_ta : products[0].mo_ta,
           newImportPrice,
-          newPrice,
+          computedPrice,
           danh_muc || products[0].danh_muc,
           loai_san_pham !== undefined ? loai_san_pham : products[0].loai_san_pham,
           hinh_anh_url !== undefined ? hinh_anh_url : products[0].hinh_anh_url,
@@ -236,6 +360,7 @@ export const updateProduct = async (req, res) => {
           mo_hinh_url !== undefined ? mo_hinh_url : products[0].mo_hinh_url,
           ios_mo_hinh_url !== undefined ? ios_mo_hinh_url : products[0].ios_mo_hinh_url,
           newTonKho,
+          bao_hanh !== undefined ? bao_hanh : (products[0].bao_hanh !== undefined ? products[0].bao_hanh : 0),
           dsHinhAnhStr,
           dsKichThuocStr,
           dsMauSacStr,
@@ -332,14 +457,7 @@ export const updateProductPrice = async (req, res) => {
     
     // Tìm cấu hình (nếu có truyền phan_loai_ten)
     if (phan_loai_ten) {
-      const optionIndex = dsPhanLoai.findIndex(pl => {
-        const label = [
-          ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => `Size: ${k.ten || k}`) : []),
-          ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => `Màu: ${m.ten || m}`) : []),
-          ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => `Chất liệu: ${c.ten || c}`) : [])
-        ].join(' - ');
-        return label === phan_loai_ten;
-      });
+      const optionIndex = findOptionIndex(dsPhanLoai, phan_loai_ten);
 
       if (optionIndex === -1) {
         return res.status(400).json({ message: 'Không tìm thấy cấu hình này' });
@@ -365,17 +483,18 @@ export const updateProductPrice = async (req, res) => {
     await execute('BEGIN EXCLUSIVE TRANSACTION');
     try {
       if (phan_loai_ten) {
-        const optionIndex = dsPhanLoai.findIndex(pl => {
-          const label = [
-            ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => `Size: ${k.ten || k}`) : []),
-            ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => `Màu: ${m.ten || m}`) : []),
-            ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => `Chất liệu: ${c.ten || c}`) : [])
-          ].join(' - ');
-          return label === phan_loai_ten;
-        });
-        dsPhanLoai[optionIndex].gia = newPrice;
-        dsPhanLoai[optionIndex].gia_nhap = newImportPrice;
-        await execute('UPDATE SanPham SET ds_phan_loai = ? WHERE id = ?', [JSON.stringify(dsPhanLoai), id]);
+        const optionIndex = findOptionIndex(dsPhanLoai, phan_loai_ten);
+        if (optionIndex !== -1) {
+          dsPhanLoai[optionIndex].gia = newPrice;
+          dsPhanLoai[optionIndex].gia_nhap = newImportPrice;
+          const positivePrices = dsPhanLoai.map(pl => Number(pl.gia) || 0).filter(p => p > 0);
+          if (positivePrices.length > 0) {
+            const minPrice = Math.min(...positivePrices);
+            await execute('UPDATE SanPham SET ds_phan_loai = ?, gia = ? WHERE id = ?', [JSON.stringify(dsPhanLoai), minPrice, id]);
+          } else {
+            await execute('UPDATE SanPham SET ds_phan_loai = ? WHERE id = ?', [JSON.stringify(dsPhanLoai), id]);
+          }
+        }
       } else {
         await execute('UPDATE SanPham SET gia_nhap = ?, gia = ? WHERE id = ?', [newImportPrice, newPrice, id]);
       }
@@ -453,29 +572,41 @@ export const addProductStock = async (req, res) => {
     await execute('BEGIN EXCLUSIVE TRANSACTION');
     try {
       if (phan_loai_ten) {
-        const optionIndex = dsPhanLoai.findIndex(pl => {
-          const label = [
-            ...(Array.isArray(pl.kich_thuoc) ? pl.kich_thuoc.map(k => `Size: ${k.ten || k}`) : []),
-            ...(Array.isArray(pl.mau_sac) ? pl.mau_sac.map(m => `Màu: ${m.ten || m}`) : []),
-            ...(Array.isArray(pl.chat_lieu) ? pl.chat_lieu.map(c => `Chất liệu: ${c.ten || c}`) : [])
-          ].join(' - ');
-          return label === phan_loai_ten;
-        });
+        const optionIndex = findOptionIndex(dsPhanLoai, phan_loai_ten);
         
         if (optionIndex !== -1) {
           const oldOptionStock = dsPhanLoai[optionIndex].ton_kho ? parseInt(dsPhanLoai[optionIndex].ton_kho, 10) : 0;
           dsPhanLoai[optionIndex].ton_kho = oldOptionStock + qty;
+          if (parsedGiaNhap > 0) {
+            dsPhanLoai[optionIndex].gia_nhap = parsedGiaNhap;
+          }
         }
       }
       
       baseStock += qty;
 
-      await execute('UPDATE SanPham SET ds_phan_loai = ?, ton_kho = ? WHERE id = ?', [JSON.stringify(dsPhanLoai), baseStock, id]);
+      if (parsedGiaNhap > 0) {
+        await execute('UPDATE SanPham SET ds_phan_loai = ?, ton_kho = ?, gia_nhap = ? WHERE id = ?', [JSON.stringify(dsPhanLoai), baseStock, parsedGiaNhap, id]);
+      } else {
+        await execute('UPDATE SanPham SET ds_phan_loai = ?, ton_kho = ? WHERE id = ?', [JSON.stringify(dsPhanLoai), baseStock, id]);
+      }
       
-      await execute(
+      const insertResult = await execute(
         'INSERT INTO LichSuNhapHang (san_pham_id, phan_loai_ten, so_luong_nhap, so_luong_con_lai, gia_nhap, nguoi_nhap) VALUES (?, ?, ?, ?, ?, ?)',
         [id, phan_loai_ten || '', qty, qty, parsedGiaNhap, req.user.username || 'admin']
       );
+      const lichSuNhapId = insertResult.lastID;
+
+      // Create N serial items in sanphamcuthe
+      const timestamp = new Date().getTime();
+      for (let i = 0; i < qty; i++) {
+        // e.g. SP000001-1720000000-001
+        const maCaThe = `${id}-${timestamp}-${(i + 1).toString().padStart(3, '0')}`;
+        await execute(
+          'INSERT INTO sanphamcuthe (ma, san_pham_id) VALUES (?, ?)',
+          [maCaThe, id]
+        );
+      }
 
       await execute('COMMIT');
       res.json({ message: 'Nhập hàng thành công' });

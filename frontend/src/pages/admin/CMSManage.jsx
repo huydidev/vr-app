@@ -7,7 +7,7 @@ export default function CMSManage() {
   const [activeTab, setActiveTab] = useState("posts");
   const [posts, setPosts] = useState([]);
   const [settings, setSettings] = useState({
-    top_banner_text: "Miễn phí vận chuyển toàn quốc cho đơn hàng từ 5.000.000đ",
+    top_banner_text: "Miễn phí vận chuyển toàn quốc cho tất cả đơn hàng",
     top_banner_history: "[]",
     home_slider_data: "[]",
     home_slider_history: "[]"

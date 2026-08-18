@@ -62,7 +62,7 @@ export default function PromotionDetail() {
 
         <div className="prose prose-slate prose-lg max-w-none prose-headings:font-bold prose-a:text-blue-600 hover:prose-a:text-blue-700 mt-6 mb-8">
           {promo.noi_dung ? (
-            <div dangerouslySetInnerHTML={{ __html: promo.noi_dung.replace(/src="\/uploads\//g, `src="${API_URL}/uploads/`) }}></div>
+            <div dangerouslySetInnerHTML={{ __html: promo.noi_dung.replace(/src="([^"]*?)\/uploads\//g, `src="${API_URL}/uploads/`) }}></div>
           ) : (
             <p className="text-slate-700 italic">Đang cập nhật nội dung chi tiết...</p>
           )}

@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/hooks/useAuth";
 
-export default function PriceHistoryModal({ isOpen, onClose, product, onSuccess }) {
+export default function PriceHistoryModal({ isOpen, onClose, product, initialOption = "", onSuccess }) {
   const { token } = useAuth();
   const [giaNhap, setGiaNhap] = useState("");
   const [giaBan, setGiaBan] = useState("");
@@ -41,12 +41,23 @@ export default function PriceHistoryModal({ isOpen, onClose, product, onSuccess 
       }).filter(opt => opt.label);
       
       setOptions(parsedOptions);
-      setSelectedOption("");
-      setGiaNhap(product.gia_nhap != null ? product.gia_nhap.toString() : "0");
-      setGiaBan(product.gia != null ? product.gia.toString() : "0");
+      setSelectedOption(initialOption || "");
+      if (initialOption) {
+        const found = parsedOptions.find(opt => opt.label === initialOption);
+        if (found) {
+          setGiaNhap(found.gia_nhap != null ? found.gia_nhap.toString() : "0");
+          setGiaBan(found.gia != null ? found.gia.toString() : "0");
+        } else {
+          setGiaNhap(product.gia_nhap != null ? product.gia_nhap.toString() : "0");
+          setGiaBan(product.gia != null ? product.gia.toString() : "0");
+        }
+      } else {
+        setGiaNhap(product.gia_nhap != null ? product.gia_nhap.toString() : "0");
+        setGiaBan(product.gia != null ? product.gia.toString() : "0");
+      }
       fetchHistory();
     }
-  }, [isOpen, product]);
+  }, [isOpen, product, initialOption]);
 
   useEffect(() => {
     if (selectedOption === "") {
@@ -86,9 +97,11 @@ export default function PriceHistoryModal({ isOpen, onClose, product, onSuccess 
 
     const newGiaNhap = parseInt(giaNhap, 10) || 0;
     const newGiaBan = parseInt(giaBan, 10);
+    const currentOpt = options.find(o => o.label === selectedOption);
+    const currentPrice = currentOpt ? (currentOpt.gia || 0) : (product.gia || 0);
 
-    if (newGiaNhap === (product.gia_nhap || 0) && newGiaBan === product.gia) {
-      showToast("Giá không có gì thay đổi so với giá hiện tại!", true);
+    if (newGiaBan === currentPrice) {
+      showToast("Giá bán không có gì thay đổi so với giá hiện tại!", true);
       return;
     }
 
@@ -133,7 +146,7 @@ export default function PriceHistoryModal({ isOpen, onClose, product, onSuccess 
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl flex flex-col max-h-[90vh]">
         <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-slate-50 rounded-t-2xl">
           <div>
-            <h2 className="text-xl font-bold text-[#1e3a8a] uppercase tracking-wide">Quản lý Giá & Nhật ký</h2>
+            <h2 className="text-xl font-bold text-[#1e3a8a] uppercase tracking-wide">Quản lý Giá Bán & Nhật ký</h2>
             <p className="text-slate-500 text-sm mt-1">Sản phẩm: <span className="font-mono text-slate-700">{product.id}</span> - {product.ten}</p>
           </div>
           <button 
@@ -176,20 +189,6 @@ export default function PriceHistoryModal({ isOpen, onClose, product, onSuccess 
                   </select>
                 </div>
               )}
-              <div className="flex-1 min-w-[150px] flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Giá Vốn / Nhập (VNĐ)</label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium">₫</span>
-                  <input 
-                    type="number" 
-                    value={giaNhap}
-                    onChange={(e) => setGiaNhap(e.target.value)}
-                    className="w-full pl-8 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all font-mono font-bold text-slate-800 text-base"
-                    placeholder="VD: 10000000"
-                  />
-                </div>
-              </div>
-
               <div className="flex-1 flex flex-col gap-1.5">
                 <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Giá Bán Mới (VNĐ)</label>
                 <div className="relative">
@@ -207,7 +206,7 @@ export default function PriceHistoryModal({ isOpen, onClose, product, onSuccess 
 
               <button 
                 type="submit" 
-                disabled={saving || (parseInt(giaNhap,10) === (product.gia_nhap || 0) && parseInt(giaBan,10) === product.gia)}
+                disabled={saving}
                 className="px-6 py-2.5 bg-[#1e3a8a] hover:bg-blue-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold rounded-lg shadow-sm transition-all h-[46px] whitespace-nowrap"
               >
                 {saving ? 'Đang lưu...' : 'Lưu Giá Mới'}
@@ -233,9 +232,7 @@ export default function PriceHistoryModal({ isOpen, onClose, product, onSuccess 
                   <tr>
                     <th className="px-4 py-3 font-medium">Thời gian</th>
                     <th className="px-4 py-3 font-medium border-l border-slate-200">Cấu hình</th>
-                    <th className="px-4 py-3 font-medium text-right border-l border-slate-200">Giá Vốn (Cũ → Mới)</th>
                     <th className="px-4 py-3 font-medium text-right border-l border-slate-200">Giá Bán (Cũ → Mới)</th>
-                    <th className="px-4 py-3 font-medium text-right border-l border-slate-200">Lợi Nhuận Thực</th>
                     <th className="px-4 py-3 font-medium border-l border-slate-200">Người đổi</th>
                   </tr>
                 </thead>
@@ -254,20 +251,8 @@ export default function PriceHistoryModal({ isOpen, onClose, product, onSuccess 
                         </td>
                         <td className="px-4 py-3 text-right border-l border-slate-100">
                           <div className="flex flex-col gap-0.5 items-end">
-                            <span className="text-slate-400 line-through text-xs">{item.gia_nhap_cu.toLocaleString('vi-VN')} đ</span>
-                            <span className="text-orange-600 font-bold">{item.gia_nhap_moi.toLocaleString('vi-VN')} đ</span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-right border-l border-slate-100">
-                          <div className="flex flex-col gap-0.5 items-end">
                             <span className="text-slate-400 line-through text-xs">{item.gia_ban_cu.toLocaleString('vi-VN')} đ</span>
                             <span className="text-[#1e3a8a] font-bold">{item.gia_ban_moi.toLocaleString('vi-VN')} đ</span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-right border-l border-slate-100">
-                          <div className="flex flex-col gap-0.5 items-end">
-                            <span className="text-slate-400 line-through text-xs">{profitOld.toLocaleString('vi-VN')} đ</span>
-                            <span className="text-emerald-600 font-bold">{profitNew.toLocaleString('vi-VN')} đ</span>
                           </div>
                         </td>
                         <td className="px-4 py-3 text-slate-600 text-xs border-l border-slate-100">

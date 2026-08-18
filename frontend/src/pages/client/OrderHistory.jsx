@@ -2,10 +2,13 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { API_URL } from "../../config";
 import { btn } from "../../theme";
+import InvoiceModal from "../../components/support/InvoiceModal";
 
 export default function OrderHistory() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
   const navigate = useNavigate();
 
   const token = localStorage.getItem("token");
@@ -85,6 +88,15 @@ export default function OrderHistory() {
                 <div>
                   {getStatusText(order.trang_thai)}
                 </div>
+                <div className="ml-auto">
+                  <button 
+                    onClick={() => { setSelectedOrder(order); setIsInvoiceOpen(true); }}
+                    className="px-4 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 rounded-lg text-sm font-bold flex items-center gap-2 transition-colors"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    Xem Hóa Đơn
+                  </button>
+                </div>
               </div>
               
               <div className="p-4">
@@ -112,7 +124,7 @@ export default function OrderHistory() {
               <div className="bg-slate-50 p-4 border-t border-slate-200">
                 <h4 className="font-semibold text-slate-700 mb-2 text-sm uppercase">Thông tin giao hàng</h4>
                 <p className="text-sm text-slate-600"><span className="font-medium">{order.nguoi_nhan}</span> - {order.so_dien_thoai}</p>
-                <p className="text-sm text-slate-600 mt-1">{order.so_nha_ten_duong}</p>
+                <p className="text-sm text-slate-600 mt-1">{[order.so_nha_ten_duong, order.phuong_xa, order.quan_huyen, order.tinh_thanh].filter(Boolean).join(', ')}</p>
                 <p className="text-sm text-slate-600 mt-1">
                   Phương thức thanh toán: <span className="font-medium">{order.phuong_thuc_thanh_toan === 1 ? 'COD (Thanh toán khi nhận hàng)' : 'Chuyển khoản'}</span>
                 </p>
@@ -120,6 +132,14 @@ export default function OrderHistory() {
             </div>
           ))}
         </div>
+      )}
+
+      {selectedOrder && (
+        <InvoiceModal 
+          isOpen={isInvoiceOpen} 
+          onClose={() => setIsInvoiceOpen(false)} 
+          order={selectedOrder} 
+        />
       )}
     </div>
   );

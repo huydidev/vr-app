@@ -26,8 +26,11 @@ export default function AdminLayout() {
   const getPageTitle = () => {
     switch (location.pathname) {
       case '/admin/products': return 'Quản lý Sản phẩm';
+      case '/admin/imports': return 'Quản lý Nhập hàng & Kho';
       case '/admin/product-types': return 'Danh mục Sản phẩm';
       case '/admin/orders': return 'Quản lý Đơn hàng';
+      case '/admin/warranties': return 'Quản lý Bảo hành';
+      case '/admin/chat': return 'Chat Hỗ trợ & Bảo hành';
       case '/admin/customers': return 'Quản lý Khách hàng';
       case '/admin/promotions': return 'Quản lý Khuyến mãi';
       case '/admin/cms': return 'Quản lý Nội dung (CMS)';
@@ -85,9 +88,28 @@ export default function AdminLayout() {
                   </SidebarMenuItem>
 
                   <SidebarMenuItem>
+                    <NavLink to="/admin/imports" className={linkStyle}>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+                      Nhập hàng
+                    </NavLink>
+                  </SidebarMenuItem>
+
+                  <SidebarMenuItem>
                     <NavLink to="/admin/orders" className={linkStyle}>
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
                       Đơn hàng
+                    </NavLink>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <NavLink to="/admin/warranties" className={linkStyle}>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                      Bảo hành
+                    </NavLink>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <NavLink to="/admin/chat" className={linkStyle}>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+                      Chat Hỗ trợ
                     </NavLink>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
