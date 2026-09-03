@@ -61,26 +61,59 @@ export const deleteSupplier = async (req, res) => {
 export const getImportHistory = async (req, res) => {
   try {
     const history = await query(`
-      SELECT h.*, s.ten as san_pham_ten 
-      FROM LichSuNhapHang h 
-      LEFT JOIN SanPham s ON h.san_pham_id = s.id 
-      ORDER BY h.id DESC
+      SELECT *
+      FROM PhieuNhapHang 
+      ORDER BY id DESC
     `);
     res.json(history);
   } catch (error) {
-    console.error('Lỗi lấy lịch sử nhập hàng:', error);
+    console.error('Lỗi lấy danh sách phiếu nhập:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
+export const getImportTicketDetails = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const details = await query(`
+      SELECT h.*, s.ten as san_pham_ten 
+      FROM LichSuNhapHang h 
+      LEFT JOIN SanPham s ON h.san_pham_id = s.id 
+      WHERE h.phieu_nhap_id = ?
+      ORDER BY h.id ASC
+    `, [id]);
+    res.json(details);
+  } catch (error) {
+    console.error('Lỗi lấy chi tiết phiếu nhập:', error);
     res.status(500).json({ message: 'Lỗi server' });
   }
 };
 
 export const createImportBatch = async (req, res) => {
   try {
-    const { nha_cung_cap_id, nha_cung_cap_ten, items } = req.body;
+    const { nha_cung_cap_id, nha_cung_cap_ten, ghi_chu, items } = req.body;
     const adminUser = req.user?.username || req.user?.ho_ten || 'admin';
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ message: 'Vui lòng chọn ít nhất một sản phẩm để nhập hàng' });
     }
+
+    let tongTien = 0;
+    let tongSoLuong = 0;
+
+    for (const item of items) {
+      const soLuongNhap = Number(item.so_luong_nhap) || 0;
+      const giaNhap = Number(item.gia_nhap) || 0;
+      tongSoLuong += soLuongNhap;
+      tongTien += (giaNhap * soLuongNhap);
+    }
+
+    // 1. Thêm vào bảng PhieuNhapHang
+    const phieuNhapResult = await execute(
+      'INSERT INTO PhieuNhapHang (nha_cung_cap_id, nha_cung_cap_ten, nguoi_nhap, tong_tien, tong_so_luong, ghi_chu) VALUES (?, ?, ?, ?, ?, ?)',
+      [nha_cung_cap_id || null, nha_cung_cap_ten || '', adminUser, tongTien, tongSoLuong, ghi_chu || '']
+    );
+    const phieuNhapId = phieuNhapResult.lastID;
 
     for (const item of items) {
       const sanPhamId = item.san_pham_id;
@@ -90,13 +123,13 @@ export const createImportBatch = async (req, res) => {
 
       if (!sanPhamId || soLuongNhap <= 0) continue;
 
-      // 1. Thêm vào bảng LichSuNhapHang
+      // 2. Thêm vào bảng LichSuNhapHang
       await execute(
         `INSERT INTO LichSuNhapHang (
-          san_pham_id, phan_loai_ten, so_luong_nhap, so_luong_con_lai, 
+          phieu_nhap_id, san_pham_id, phan_loai_ten, so_luong_nhap, so_luong_con_lai, 
           gia_nhap, nguoi_nhap, nha_cung_cap_id, nha_cung_cap_ten
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [sanPhamId, phanLoaiTen, soLuongNhap, soLuongNhap, giaNhap, adminUser, nha_cung_cap_id || null, nha_cung_cap_ten || '']
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [phieuNhapId, sanPhamId, phanLoaiTen, soLuongNhap, soLuongNhap, giaNhap, adminUser, nha_cung_cap_id || null, nha_cung_cap_ten || '']
       );
 
       // 2. Lấy thông tin sản phẩm và giá bán hiện tại để ghi vào LichSuGia & cập nhật tồn kho

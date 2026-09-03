@@ -305,8 +305,72 @@ execute(`
   execute("ALTER TABLE LichSuNhapHang ADD COLUMN nha_cung_cap_ten TEXT")
     .then(() => console.log('Đã tự động thêm cột nha_cung_cap_ten vào bảng LichSuNhapHang'))
     .catch(() => {});
+    
+  execute("ALTER TABLE LichSuNhapHang ADD COLUMN phieu_nhap_id INTEGER")
+    .then(() => console.log('Đã tự động thêm cột phieu_nhap_id vào bảng LichSuNhapHang'))
+    .catch(() => {});
 
 }).catch(console.error);
+
+execute(`
+  CREATE TABLE IF NOT EXISTS PhieuNhapHang (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nha_cung_cap_id INTEGER,
+    nha_cung_cap_ten TEXT,
+    nguoi_nhap TEXT,
+    tong_tien INTEGER DEFAULT 0,
+    tong_so_luong INTEGER DEFAULT 0,
+    ghi_chu TEXT,
+    thoi_gian_tao DATETIME DEFAULT CURRENT_TIMESTAMP
+  )
+`).then(async () => {
+  console.log('Đã kiểm tra/tạo bảng PhieuNhapHang');
+  // Auto-migration: Group legacy LichSuNhapHang records into PhieuNhapHang based on identical thoi_gian & nguoi_nhap
+  setTimeout(async () => {
+    try {
+      const legacyRecords = await query('SELECT * FROM LichSuNhapHang WHERE phieu_nhap_id IS NULL');
+      if (legacyRecords.length > 0) {
+        console.log(`Đang nhóm ${legacyRecords.length} dòng dữ liệu nhập cũ thành các Phiếu Nhập...`);
+        
+        const groups = {};
+        for (const record of legacyRecords) {
+          // Grouping key
+          const key = `${record.thoi_gian}_${record.nguoi_nhap || ''}_${record.nha_cung_cap_id || ''}`;
+          if (!groups[key]) {
+            groups[key] = {
+              nha_cung_cap_id: record.nha_cung_cap_id || null,
+              nha_cung_cap_ten: record.nha_cung_cap_ten || '',
+              nguoi_nhap: record.nguoi_nhap || 'Hệ thống',
+              tong_tien: 0,
+              tong_so_luong: 0,
+              thoi_gian_tao: record.thoi_gian,
+              items: []
+            };
+          }
+          groups[key].tong_tien += (record.gia_nhap || 0) * (record.so_luong_nhap || 0);
+          groups[key].tong_so_luong += (record.so_luong_nhap || 0);
+          groups[key].items.push(record.id);
+        }
+        
+        for (const key in groups) {
+          const group = groups[key];
+          const phieuNhapResult = await execute(
+            'INSERT INTO PhieuNhapHang (nha_cung_cap_id, nha_cung_cap_ten, nguoi_nhap, tong_tien, tong_so_luong, ghi_chu, thoi_gian_tao) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [group.nha_cung_cap_id, group.nha_cung_cap_ten, group.nguoi_nhap, group.tong_tien, group.tong_so_luong, 'Tự động tạo từ dữ liệu cũ', group.thoi_gian_tao]
+          );
+          const phieuId = phieuNhapResult.lastID;
+          for (const itemId of group.items) {
+            await execute('UPDATE LichSuNhapHang SET phieu_nhap_id = ? WHERE id = ?', [phieuId, itemId]);
+          }
+        }
+        console.log('Hoàn tất nhóm dữ liệu Phiếu Nhập cũ.');
+      }
+    } catch (err) {
+      console.error('Lỗi khi auto-migration Phiếu Nhập:', err);
+    }
+  }, 2000);
+}).catch(console.error);
+
 
 execute(`
   CREATE TABLE IF NOT EXISTS NhaCungCap (

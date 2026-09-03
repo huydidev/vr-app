@@ -307,6 +307,12 @@ export const getMyOrders = async (req, res) => {
     const orders = await query(`
       SELECT 
         d.id, d.tong_tien, d.phuong_thuc_thanh_toan, d.trang_thai, d.thoi_gian_tao,
+        CASE 
+          WHEN d.trang_thai = 4 THEN 0
+          WHEN d.trang_thai = 3 THEN 1
+          WHEN d.phuong_thuc_thanh_toan IN (2, 3) THEN 1
+          ELSE 0
+        END as trang_thai_thanh_toan,
         dc.nguoi_nhan, dc.so_dien_thoai, dc.so_nha_ten_duong, dc.phuong_xa, dc.quan_huyen, dc.tinh_thanh
       FROM DonHang d
       JOIN DiaChi dc ON d.dia_chi_id = dc.id
@@ -351,6 +357,12 @@ export const getAllOrders = async (req, res) => {
     const orders = await query(`
       SELECT 
         d.id, d.tong_tien, d.phuong_thuc_thanh_toan, d.trang_thai, d.thoi_gian_tao,
+        CASE 
+          WHEN d.trang_thai = 4 THEN 0
+          WHEN d.trang_thai = 3 THEN 1
+          WHEN d.phuong_thuc_thanh_toan IN (2, 3) THEN 1
+          ELSE 0
+        END as trang_thai_thanh_toan,
         dc.nguoi_nhan, dc.so_dien_thoai, dc.so_nha_ten_duong, dc.phuong_xa, dc.quan_huyen, dc.tinh_thanh,
         nd.ho_ten as ten_nguoi_dung
       FROM DonHang d
@@ -376,6 +388,12 @@ export const getOrdersByUser = async (req, res) => {
     const orders = await query(`
       SELECT 
         dh.*, 
+        CASE 
+          WHEN dh.trang_thai = 4 THEN 0
+          WHEN dh.trang_thai = 3 THEN 1
+          WHEN dh.phuong_thuc_thanh_toan IN (2, 3) THEN 1
+          ELSE 0
+        END as trang_thai_thanh_toan,
         dc.nguoi_nhan, dc.so_dien_thoai, dc.so_nha_ten_duong, dc.phuong_xa, dc.quan_huyen, dc.tinh_thanh
       FROM DonHang dh
       JOIN DiaChi dc ON dh.dia_chi_id = dc.id
@@ -700,7 +718,7 @@ export const getOrderStats = async (req, res) => {
       params.push(startDate.toISOString());
     }
 
-    // Lấy toàn bộ đơn hàng hợp lệ để tính toán (không lấy đơn hủy)
+    // Lấy toàn bộ đơn hàng hợp lệ để tính toán (chỉ lấy đơn hoàn tất)
     const validOrders = await query(`
       SELECT 
         d.id as order_id, d.tong_tien, d.thoi_gian_tao,
@@ -709,7 +727,7 @@ export const getOrderStats = async (req, res) => {
       FROM DonHang d
       LEFT JOIN ChiTietDonHang c ON d.id = c.don_hang_id
       LEFT JOIN SanPham s ON c.san_pham_id = s.id
-      WHERE d.trang_thai != 4 ${timeCondition}
+      WHERE d.trang_thai = 3 ${timeCondition}
     `, params);
 
     let totalRevenue = 0;
@@ -806,6 +824,12 @@ export const getOrderById = async (req, res) => {
     const orders = await query(`
       SELECT 
         d.id, d.tong_tien, d.phuong_thuc_thanh_toan, d.trang_thai, d.thoi_gian_tao,
+        CASE 
+          WHEN d.trang_thai = 4 THEN 0
+          WHEN d.trang_thai = 3 THEN 1
+          WHEN d.phuong_thuc_thanh_toan IN (2, 3) THEN 1
+          ELSE 0
+        END as trang_thai_thanh_toan,
         dc.nguoi_nhan, dc.so_dien_thoai, dc.so_nha_ten_duong, dc.phuong_xa, dc.quan_huyen, dc.tinh_thanh
       FROM DonHang d
       JOIN DiaChi dc ON d.dia_chi_id = dc.id

@@ -6,7 +6,8 @@ import {
   deletePromotion, 
   validatePromotion,
   getPublicPromotions,
-  getPublicPromotionById
+  getPublicPromotionById,
+  getPromotionsForUser
 } from '../controllers/promotionController.js';
 import { authMiddleware } from '../controllers/authController.js';
 
@@ -26,6 +27,9 @@ router.delete('/:id', authMiddleware, deletePromotion);
 
 // Lấy danh sách công khai (Public)
 router.get('/public', getPublicPromotions);
+
+// Lấy danh sách cho user kèm trạng thái đã dùng
+router.get('/for-user', authMiddleware, getPromotionsForUser);
 
 // Lấy chi tiết khuyến mãi công khai (Public)
 router.get('/public/:id', getPublicPromotionById);

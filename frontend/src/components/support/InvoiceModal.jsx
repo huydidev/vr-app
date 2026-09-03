@@ -136,10 +136,40 @@ const InvoiceModal = ({ isOpen, onClose, order }) => {
                     </td>
                   </tr>
                 ))}
-                <tr style={{ borderTop: '2px solid #e11d48' }}>
-                  <td colSpan="5" className="py-2 px-3 text-right font-bold text-lg border-r" style={{ borderColor: '#e11d48' }}>Cộng:</td>
-                  <td className="py-2 px-3 text-right font-bold text-lg">{(order.tong_tien || 0).toLocaleString('vi-VN')}</td>
-                </tr>
+                {(() => {
+                  const items = order.items || order.chi_tiet || [];
+                  const subTotal = items.reduce((sum, item) => sum + (item.gia || item.gia_luc_mua || item.gia_ban || 0) * (item.so_luong || 1), 0);
+                  const shipping = order.phi_van_chuyen || 0;
+                  let discount = order.giam_gia || 0;
+                  if (!order.giam_gia && (subTotal + shipping) > order.tong_tien) {
+                     discount = (subTotal + shipping) - order.tong_tien;
+                  }
+
+                  return (
+                    <>
+                      <tr style={{ borderTop: '2px solid #e11d48' }}>
+                        <td colSpan="5" className="py-2 px-3 text-right font-bold border-r" style={{ borderColor: '#e11d48' }}>Cộng tiền hàng:</td>
+                        <td className="py-2 px-3 text-right font-bold">{subTotal.toLocaleString('vi-VN')}</td>
+                      </tr>
+                      {discount > 0 && (
+                        <tr>
+                          <td colSpan="5" className="py-1.5 px-3 text-right font-medium border-r" style={{ borderColor: '#e11d48' }}>Chiết khấu / Giảm giá:</td>
+                          <td className="py-1.5 px-3 text-right font-medium text-red-600">- {discount.toLocaleString('vi-VN')}</td>
+                        </tr>
+                      )}
+                      {shipping > 0 && (
+                        <tr>
+                          <td colSpan="5" className="py-1.5 px-3 text-right font-medium border-r" style={{ borderColor: '#e11d48' }}>Phí vận chuyển:</td>
+                          <td className="py-1.5 px-3 text-right font-medium">{shipping.toLocaleString('vi-VN')}</td>
+                        </tr>
+                      )}
+                      <tr style={{ borderTop: '2px dashed #e11d48' }}>
+                        <td colSpan="5" className="py-2 px-3 text-right font-black text-lg border-r uppercase" style={{ borderColor: '#e11d48' }}>Tổng cộng thanh toán:</td>
+                        <td className="py-2 px-3 text-right font-black text-lg text-red-600">{(order.tong_tien || 0).toLocaleString('vi-VN')}</td>
+                      </tr>
+                    </>
+                  );
+                })()}
               </tbody>
             </table>
 

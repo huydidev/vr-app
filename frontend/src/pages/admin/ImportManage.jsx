@@ -35,8 +35,14 @@ export default function ImportManage() {
   // invoiceItems: danh sách các sản phẩm / tùy chọn được nhân viên chọn theo hóa đơn VAT để nhập
   const [invoiceItems, setInvoiceItems] = useState([]);
   const [submittingBatch, setSubmittingBatch] = useState(false);
+  const [importNote, setImportNote] = useState('');
 
-  const [selectedHistoryDetail, setSelectedHistoryDetail] = useState(null);
+  // --- THÔNG TIN CHI TIẾT PHIẾU NHẬP ---
+  const [ticketDetailsModalOpen, setTicketDetailsModalOpen] = useState(false);
+  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [ticketItems, setTicketItems] = useState([]);
+  const [loadingTicketItems, setLoadingTicketItems] = useState(false);
+
   const [selectedSupplierDetail, setSelectedSupplierDetail] = useState(null);
 
   const token = localStorage.getItem('token');
@@ -170,6 +176,7 @@ export default function ImportManage() {
     setSelectedSupplierId(suppliers.length > 0 ? String(suppliers[0].id) : '');
     setInvoiceItems([]);
     setProductSearch('');
+    setImportNote('');
     setBatchModalOpen(true);
     fetchAllProducts();
   };
@@ -305,6 +312,7 @@ export default function ImportManage() {
         body: JSON.stringify({
           nha_cung_cap_id: nccId,
           nha_cung_cap_ten: nccTen,
+          ghi_chu: importNote,
           items
         })
       });
@@ -325,15 +333,33 @@ export default function ImportManage() {
     }
   };
 
+  const openTicketDetails = async (ticket) => {
+    setSelectedTicket(ticket);
+    setTicketDetailsModalOpen(true);
+    setLoadingTicketItems(true);
+    try {
+      const res = await fetch(`${API_URL}/api/imports/history/${ticket.id}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setTicketItems(await res.json());
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoadingTicketItems(false);
+    }
+  };
+
   // --- FILTER DISPLAY ---
   const filteredHistory = historyList.filter(h => {
-    const maLo = `NH${String(h.id).padStart(5, '0')}`;
+    const maLo = `PN${String(h.id).padStart(5, '0')}`;
     const maNCC = h.nha_cung_cap_id ? `NCC${String(h.nha_cung_cap_id).padStart(4, '0')}` : '';
     const matchSearch = searchHistory === '' || 
       String(h.id).includes(searchHistory) ||
       maLo.toLowerCase().includes(searchHistory.toLowerCase()) ||
       maNCC.toLowerCase().includes(searchHistory.toLowerCase()) ||
-      (h.san_pham_ten && h.san_pham_ten.toLowerCase().includes(searchHistory.toLowerCase())) ||
+      (h.ghi_chu && h.ghi_chu.toLowerCase().includes(searchHistory.toLowerCase())) ||
       (h.nha_cung_cap_ten && h.nha_cung_cap_ten.toLowerCase().includes(searchHistory.toLowerCase()));
     const matchSupplier = !filterSupplier || String(h.nha_cung_cap_id) === String(filterSupplier) || h.nha_cung_cap_ten === filterSupplier;
     return matchSearch && matchSupplier;
@@ -419,9 +445,11 @@ export default function ImportManage() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-100 text-slate-700 text-xs font-bold uppercase sticky top-0 z-20 shadow-sm">
-                  <th className="p-3">Mã lô</th>
+                  <th className="p-3">Mã phiếu</th>
                   <th className="p-3">Nhà cung cấp</th>
-                  <th className="p-3">Tổng số tiền nhập (VNĐ)</th>
+                  <th className="p-3">Ghi chú</th>
+                  <th className="p-3">Tổng SL</th>
+                  <th className="p-3">Tổng tiền (VNĐ)</th>
                   <th className="p-3">Người nhập</th>
                   <th className="p-3">Thời gian</th>
                 </tr>
@@ -429,28 +457,27 @@ export default function ImportManage() {
               <tbody className="divide-y divide-slate-100 text-sm bg-white">
                 {loadingHistory ? (
                   <tr>
-                    <td colSpan="5" className="p-6 text-center text-slate-500">
+                    <td colSpan="7" className="p-6 text-center text-slate-500">
                       Đang tải lịch sử nhập hàng...
                     </td>
                   </tr>
                 ) : filteredHistory.length === 0 ? (
                   <tr>
-                    <td colSpan="5" className="p-6 text-center text-slate-500">
+                    <td colSpan="7" className="p-6 text-center text-slate-500">
                       Chưa có lịch sử nhập hàng phù hợp.
                     </td>
                   </tr>
                 ) : (
                   filteredHistory.map((item) => {
-                    const maLo = `NH${String(item.id).padStart(5, '0')}`;
+                    const maLo = `PN${String(item.id).padStart(5, '0')}`;
                     const maNCC = item.nha_cung_cap_id
                       ? `NCC${String(item.nha_cung_cap_id).padStart(4, '0')}`
                       : '---';
-                    const tongTienNhap = (Number(item.so_luong_nhap) || 0) * (Number(item.gia_nhap) || 0);
 
                     return (
                       <tr
                         key={item.id}
-                        onClick={() => setSelectedHistoryDetail(item)}
+                        onClick={() => openTicketDetails(item)}
                         className="hover:bg-slate-50 transition-colors cursor-pointer"
                       >
                         <td className="p-3 font-bold text-[#1e3a8a]">{maLo}</td>
@@ -459,14 +486,20 @@ export default function ImportManage() {
                             {maNCC}
                           </span>
                         </td>
+                        <td className="p-3 text-slate-600 text-sm max-w-[200px] truncate" title={item.ghi_chu}>
+                          {item.ghi_chu || '---'}
+                        </td>
                         <td className="p-3 font-semibold text-slate-800">
-                          {formatVNPrice(tongTienNhap)}
+                          {item.tong_so_luong}
+                        </td>
+                        <td className="p-3 font-semibold text-slate-800">
+                          {formatVNPrice(item.tong_tien)}
                         </td>
                         <td className="p-3 text-slate-600 font-medium">
-                          {item.nguoi_nhap || 'Admin'}
+                          {item.nguoi_nhap || 'Hệ thống'}
                         </td>
                         <td className="p-3 text-slate-500 text-xs">
-                          {formatVNTime(item.thoi_gian)}
+                          {formatVNTime(item.thoi_gian_tao)}
                         </td>
                       </tr>
                     );
@@ -601,6 +634,13 @@ export default function ImportManage() {
                     Địa chỉ: {selectedSupplierObj.dia_chi || 'Chưa cập nhật'}
                   </span>
                 )}
+                <input
+                  type="text"
+                  placeholder="Ghi chú phiếu nhập (tuỳ chọn)"
+                  value={importNote}
+                  onChange={(e) => setImportNote(e.target.value)}
+                  className="px-4 py-2 border border-slate-300 rounded-lg text-sm w-full sm:w-64 focus:outline-none focus:border-[#1e3a8a]"
+                />
               </div>
 
               {/* KHUNG TÌM KIẾM TÊN SẢN PHẨM THEO HÓA ĐƠN VAT */}
@@ -921,128 +961,7 @@ export default function ImportManage() {
         document.body
       )}
 
-      {/* =========================================================================
-          POPUP CHI TIẾT LÔ HÀNG NHẬP KHO (KHÔNG ICON, MÀU #1E3A8A, Z-[99999])
-          ========================================================================= */}
-      {selectedHistoryDetail && createPortal(
-        <div className="fixed inset-0 bg-black/60 z-[99999] flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-[90vw] h-[90vh] max-w-[90vw] max-h-[90vh] flex flex-col overflow-hidden">
-            {/* HEADER - KHÔNG ICON */}
-            <div className="p-5 bg-[#1e3a8a] text-white flex justify-between items-center">
-              <div>
-                <h3 className="font-bold text-xl">
-                  Phiếu Chi Tiết Lô Hàng #NH{String(selectedHistoryDetail.id).padStart(5, '0')}
-                </h3>
-                <p className="text-xs text-blue-100 mt-1">
-                  Thông tin chứng từ nhập kho và chi tiết các sản phẩm trong lô
-                </p>
-              </div>
-              <button
-                onClick={() => setSelectedHistoryDetail(null)}
-                className="px-4 py-1.5 bg-[#172e6e] hover:bg-[#112250] text-white rounded font-medium text-sm transition-colors"
-              >
-                Đóng
-              </button>
-            </div>
 
-            {/* BODY: THÔNG TIN CHUNG & BẢNG CHI TIẾT */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              {/* THÔNG TIN CHỨNG TỪ */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-5 bg-slate-50 rounded-xl border border-slate-200">
-                <div>
-                  <div className="text-xs font-bold text-slate-400 uppercase">Mã lô nhập</div>
-                  <div className="text-lg font-bold text-[#1e3a8a] mt-1">
-                    NH{String(selectedHistoryDetail.id).padStart(5, '0')}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-400 uppercase">Nhà cung cấp</div>
-                  <div className="text-base font-bold text-slate-800 mt-1">
-                    {selectedHistoryDetail.nha_cung_cap_ten || 'Chưa cập nhật'}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-400 uppercase">Người nhập</div>
-                  <div className="text-base font-semibold text-slate-700 mt-1">
-                    {selectedHistoryDetail.nguoi_nhap || 'Admin'}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-400 uppercase">Thời gian nhập</div>
-                  <div className="text-sm font-medium text-slate-600 mt-1">
-                    {formatVNTime(selectedHistoryDetail.thoi_gian)}
-                  </div>
-                </div>
-              </div>
-
-              {/* BẢNG CHI TIẾT CÁC MẶT HÀNG TRONG LÔ */}
-              <div>
-                <h4 className="text-sm font-bold text-slate-700 uppercase mb-3">
-                  Danh sách sản phẩm nhập kho trong lô
-                </h4>
-                <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold uppercase">
-                        <th className="p-3.5 w-16 text-center">STT</th>
-                        <th className="p-3.5">Tên Sản Phẩm</th>
-                        <th className="p-3.5">Tùy Chọn (Option)</th>
-                        <th className="p-3.5 text-right">Số Lượng Nhập</th>
-                        <th className="p-3.5 text-right">Đơn Giá Nhập (VNĐ)</th>
-                        <th className="p-3.5 text-right">Thành Tiền (VNĐ)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-sm">
-                      <tr className="hover:bg-slate-50 transition-colors">
-                        <td className="p-3.5 text-center font-bold text-slate-500">1</td>
-                        <td className="p-3.5">
-                          <div className="font-bold text-slate-800">
-                            {selectedHistoryDetail.san_pham_ten}
-                          </div>
-                          <div className="text-xs text-slate-500">
-                            Mã SP: #{selectedHistoryDetail.san_pham_id}
-                          </div>
-                        </td>
-                        <td className="p-3.5">
-                          <span className="px-2.5 py-1 rounded bg-blue-50 text-[#1e3a8a] text-xs font-bold">
-                            {selectedHistoryDetail.phan_loai_ten || 'Mặc định'}
-                          </span>
-                        </td>
-                        <td className="p-3.5 text-right font-bold text-slate-800">
-                          {selectedHistoryDetail.so_luong_nhap}
-                        </td>
-                        <td className="p-3.5 text-right font-semibold text-slate-700">
-                          {formatVNPrice(selectedHistoryDetail.gia_nhap)}
-                        </td>
-                        <td className="p-3.5 text-right font-bold text-[#1e3a8a] text-base">
-                          {formatVNPrice(
-                            (Number(selectedHistoryDetail.so_luong_nhap) || 0) *
-                              (Number(selectedHistoryDetail.gia_nhap) || 0)
-                          )}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            {/* FOOTER */}
-            <div className="p-5 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
-              <div className="text-sm font-semibold text-slate-700">
-                Tổng giá trị lô hàng: <span className="text-[#1e3a8a] font-bold text-lg">{formatVNPrice((Number(selectedHistoryDetail.so_luong_nhap) || 0) * (Number(selectedHistoryDetail.gia_nhap) || 0))}</span>
-              </div>
-              <button
-                onClick={() => setSelectedHistoryDetail(null)}
-                className="px-6 py-2 bg-[#1e3a8a] hover:bg-[#172e6e] text-white font-medium rounded-lg text-sm transition-colors shadow-sm"
-              >
-                Đóng
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
 
       {/* =========================================================================
           POPUP CHI TIẾT NHÀ CUNG CẤP (KHÔNG ICON, MÀU #1E3A8A, Z-[99999])
@@ -1113,6 +1032,102 @@ export default function ImportManage() {
                   Đóng
                 </button>
               </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* POPUP CHI TIẾT PHIẾU NHẬP HÀNG */}
+      {ticketDetailsModalOpen && selectedTicket && createPortal(
+        <div className="fixed inset-0 bg-black/60 z-[99999] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-[90vw] md:w-[800px] max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="p-5 bg-gradient-to-r from-[#1e3a8a] to-[#2563eb] text-white flex justify-between items-center">
+              <div>
+                <h2 className="text-xl font-bold">Phiếu nhập: PN{String(selectedTicket.id).padStart(5, '0')}</h2>
+                <p className="text-sm text-blue-100 mt-1">
+                  Người nhập: {selectedTicket.nguoi_nhap || 'Hệ thống'} | Thời gian: {formatVNTime(selectedTicket.thoi_gian_tao)}
+                </p>
+              </div>
+              <button
+                onClick={() => setTicketDetailsModalOpen(false)}
+                className="w-8 h-8 flex items-center justify-center bg-white/20 hover:bg-white/30 rounded-full transition-colors"
+                title="Đóng"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 overflow-y-auto bg-slate-50">
+              <div className="grid grid-cols-2 gap-4 mb-6">
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                  <div className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-1">Nhà cung cấp</div>
+                  <div className="font-bold text-slate-800">{selectedTicket.nha_cung_cap_ten || 'Không có'}</div>
+                  {selectedTicket.nha_cung_cap_id && <div className="text-xs text-blue-600 mt-1">Mã: NCC{String(selectedTicket.nha_cung_cap_id).padStart(4, '0')}</div>}
+                </div>
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                  <div className="text-xs text-slate-500 font-medium uppercase tracking-wider mb-1">Ghi chú</div>
+                  <div className="font-medium text-slate-700 italic">{selectedTicket.ghi_chu || 'Không có ghi chú'}</div>
+                </div>
+              </div>
+
+              <h3 className="text-sm font-bold text-slate-800 mb-3">Danh sách sản phẩm nhập ({ticketItems.length})</h3>
+              
+              <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-100 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                      <th className="p-3">Sản phẩm</th>
+                      <th className="p-3">Phân loại</th>
+                      <th className="p-3 text-right">Đơn giá</th>
+                      <th className="p-3 text-center">Số lượng</th>
+                      <th className="p-3 text-right">Thành tiền</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {loadingTicketItems ? (
+                      <tr><td colSpan="5" className="p-8 text-center text-slate-500">Đang tải chi tiết sản phẩm...</td></tr>
+                    ) : ticketItems.length === 0 ? (
+                      <tr><td colSpan="5" className="p-8 text-center text-slate-500">Phiếu nhập này không có sản phẩm nào.</td></tr>
+                    ) : (
+                      ticketItems.map((item, idx) => (
+                        <tr key={item.id || idx} className="hover:bg-slate-50 transition-colors">
+                          <td className="p-3 font-semibold text-[#1e3a8a]">{item.san_pham_ten}</td>
+                          <td className="p-3 text-sm text-slate-600">
+                            {item.phan_loai_ten ? <span className="bg-slate-100 px-2 py-1 rounded text-xs border border-slate-200">{item.phan_loai_ten}</span> : <span className="text-slate-400 italic">Mặc định</span>}
+                          </td>
+                          <td className="p-3 text-right font-medium text-slate-700">{formatVNPrice(item.gia_nhap)}</td>
+                          <td className="p-3 text-center">
+                            <span className="font-bold text-slate-800 bg-blue-50 px-3 py-1 rounded-full">{item.so_luong_nhap}</span>
+                          </td>
+                          <td className="p-3 text-right font-bold text-rose-600">
+                            {formatVNPrice((item.gia_nhap || 0) * (item.so_luong_nhap || 0))}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                  <tfoot className="bg-slate-50 border-t border-slate-200">
+                    <tr>
+                      <td colSpan="3" className="p-4 text-right font-bold text-slate-700">Tổng cộng:</td>
+                      <td className="p-4 text-center font-bold text-slate-800 text-lg">{selectedTicket.tong_so_luong}</td>
+                      <td className="p-4 text-right font-bold text-rose-600 text-lg">{formatVNPrice(selectedTicket.tong_tien)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+            
+            {/* Footer */}
+            <div className="p-4 bg-white border-t border-slate-200 flex justify-end">
+              <button
+                onClick={() => setTicketDetailsModalOpen(false)}
+                className="px-6 py-2 bg-[#1e3a8a] hover:bg-[#172e6e] text-white font-medium rounded-lg text-sm transition-colors shadow-sm"
+              >
+                Đóng chi tiết
+              </button>
             </div>
           </div>
         </div>,

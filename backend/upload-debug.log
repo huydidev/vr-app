@@ -627,3 +627,12 @@
 [2026-08-14T07:00:28.544Z] POST /api/upload - Bắt đầu xử lý multer
 [2026-08-14T07:00:28.617Z] Multer OK, body: {}, file: thunghiem.usdz
 [2026-08-14T07:00:28.618Z] Upload thành công: /uploads/thunghiem-1786690828545-548723428.usdz
+[2026-08-20T03:06:23.975Z] POST /api/upload - Bắt đầu xử lý multer
+[2026-08-20T03:06:24.114Z] Multer OK, body: {}, file: thunghiem.usdz
+[2026-08-20T03:06:24.114Z] Upload thành công: /uploads/thunghiem-1787195183980-502775736.usdz
+[2026-08-20T03:06:27.493Z] POST /api/upload - Bắt đầu xử lý multer
+[2026-08-20T03:06:27.498Z] Multer OK, body: {}, file: c7.png
+[2026-08-20T03:06:27.498Z] Upload thành công: /uploads/c7-1787195187494-418992259.png
+[2026-08-20T08:09:11.654Z] POST /api/upload - Bắt đầu xử lý multer
+[2026-08-20T08:09:11.674Z] Multer OK, body: {}, file: 72a62afae75966073f48.jpg
+[2026-08-20T08:09:11.675Z] Upload thành công: /uploads/72a62afae75966073f48-1787213351667-483517168.jpg

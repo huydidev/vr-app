@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { API_URL } from "../../config";
 import InvoiceModal from '../../components/support/InvoiceModal';
+import WarrantyHistoryModal from '../../components/support/WarrantyHistoryModal';
 import { VIETNAM_PROVINCES } from "@/data/VietnamProvinces";
 
 export default function Profile() {
@@ -17,6 +18,7 @@ export default function Profile() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
   const [selectedWarranty, setSelectedWarranty] = useState(null);
+  const [selectedHistoryWarranty, setSelectedHistoryWarranty] = useState(null);
   const [warrantyNote, setWarrantyNote] = useState('');
   const [warrantyImage, setWarrantyImage] = useState(null);
   const [submittingWarranty, setSubmittingWarranty] = useState(false);
@@ -525,55 +527,33 @@ export default function Profile() {
                     </div>
                   </div>
 
-                  {/* Hiển thị Yêu cầu bảo hành hiện có */}
-                  {warrantyRequests.filter(req => req.bao_hanh_id === w.ma_bao_hanh).length > 0 && (
-                    <div className="bg-blue-50/50 px-4 py-3 border-t border-blue-100/50">
-                      <p className="text-xs font-bold text-blue-800 mb-2 uppercase tracking-wide">Lịch sử Yêu cầu bảo hành</p>
-                      <div className="space-y-2">
-                        {warrantyRequests.filter(req => req.bao_hanh_id === w.ma_bao_hanh).map(req => (
-                          <div key={req.id} className="bg-white p-2 rounded border border-blue-100 text-sm">
-                            <div className="flex justify-between items-center mb-1">
-                              <span className="text-xs text-slate-500">{new Date(req.thoi_gian_tao).toLocaleDateString('vi-VN')}</span>
-                              <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase
-                                ${req.trang_thai === 1 ? 'bg-amber-100 text-amber-700' : 
-                                  req.trang_thai === 2 ? 'bg-blue-100 text-blue-700' : 
-                                  req.trang_thai === 3 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}
-                              `}>
-                                {req.trang_thai === 1 ? 'Chờ xử lý' : req.trang_thai === 2 ? 'Đang xử lý' : req.trang_thai === 3 ? 'Hoàn tất' : 'Từ chối'}
-                              </span>
-                            </div>
-                            <p className="text-slate-700"><span className="font-medium">Nội dung:</span> {req.ghi_chu_khach_hang || 'Không có ghi chú'}</p>
-                            {req.ghi_chu_admin && (
-                              <div className="mt-1 p-1.5 bg-slate-50 rounded text-xs border border-slate-100">
-                                <span className="font-semibold text-slate-700">Phản hồi:</span> <span className="text-slate-600">{req.ghi_chu_admin}</span>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
                   <div className="bg-slate-50 px-4 py-3 border-t border-slate-100 text-sm">
                     {ngayKichHoat ? (
                       <>
-                        <div className="flex justify-between items-center">
+                        <div className="flex justify-between items-center mb-3">
                           <span className="text-slate-500">Hết hạn vào:</span>
                           <span className={`font-bold ${isValid ? 'text-emerald-600' : 'text-slate-500'}`}>
                             {ngayHetHan.toLocaleDateString('vi-VN')}
                           </span>
                         </div>
                         
-                        {isValid && (
-                          <div className="mt-3 text-right">
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <button 
+                            onClick={() => setSelectedHistoryWarranty(w)}
+                            className="text-xs font-medium bg-white text-blue-700 border border-blue-200 px-3 py-1.5 rounded hover:bg-blue-50 transition-colors flex items-center gap-1"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            Xem chi tiết & Lịch sử
+                          </button>
+                          {isValid && (
                             <button 
                               onClick={() => setSelectedWarranty(w.ma_bao_hanh)}
                               className="text-xs font-medium bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700 transition-colors"
                             >
-                              Yêu cầu bảo hành
+                              Gửi yêu cầu bảo hành
                             </button>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </>
                     ) : (
                       <p className="text-amber-600 font-medium text-center italic text-xs">
@@ -823,8 +803,23 @@ export default function Profile() {
         </div>
       )}
 
-      {isInvoiceOpen && selectedOrder && (
-        <InvoiceModal isOpen={true} order={selectedOrder} onClose={() => setIsInvoiceOpen(false)} />
+      {/* Modal Hóa đơn */}
+      {selectedOrder && (
+        <InvoiceModal
+          isOpen={isInvoiceOpen}
+          onClose={() => setIsInvoiceOpen(false)}
+          order={selectedOrder}
+        />
+      )}
+
+      {/* Modal Lịch sử bảo hành */}
+      {selectedHistoryWarranty && (
+        <WarrantyHistoryModal
+          isOpen={!!selectedHistoryWarranty}
+          onClose={() => setSelectedHistoryWarranty(null)}
+          warranty={selectedHistoryWarranty}
+          requests={warrantyRequests.filter(r => r.bao_hanh_id === selectedHistoryWarranty.ma_bao_hanh)}
+        />
       )}
 
       {/* Address Form Modal */}

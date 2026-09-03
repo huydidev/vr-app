@@ -5,6 +5,7 @@ import {
   updateSupplier, 
   deleteSupplier, 
   getImportHistory, 
+  getImportTicketDetails,
   createImportBatch 
 } from '../controllers/importController.js';
 import { authMiddleware } from '../controllers/authController.js';
@@ -17,6 +18,7 @@ router.put('/suppliers/:id', authMiddleware, updateSupplier);
 router.delete('/suppliers/:id', authMiddleware, deleteSupplier);
 
 router.get('/history', authMiddleware, getImportHistory);
+router.get('/history/:id', authMiddleware, getImportTicketDetails);
 router.post('/batch', authMiddleware, createImportBatch);
 
 export default router;

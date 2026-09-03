@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { API_URL } from '../../config';
 import AttributeSelector from './AttributeSelector'; // Note: Will need to adapt AttributeSelector
 
@@ -72,19 +73,30 @@ export default function ProductTypeManage() {
   return (
     <div className="w-full -mt-2 md:-mt-4">
 
-      <div className="flex border-b border-slate-200 mb-6">
-        <button
-          className={`px-6 py-3 font-medium text-sm transition-colors ${activeTab === 'categories' ? 'border-b-2 border-blue-600 text-[#1e3a8a]' : 'text-slate-500 hover:text-slate-700'}`}
-          onClick={() => setActiveTab('categories')}
-        >
-          Quản lý Danh mục (Không gian)
-        </button>
-        <button
-          className={`px-6 py-3 font-medium text-sm transition-colors ${activeTab === 'product-types' ? 'border-b-2 border-blue-600 text-[#1e3a8a]' : 'text-slate-500 hover:text-slate-700'}`}
-          onClick={() => setActiveTab('product-types')}
-        >
-          Dòng sản phẩm & Thuộc tính
-        </button>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end border-b border-slate-200 mb-6 gap-2">
+        <div className="flex overflow-x-auto w-full md:w-auto">
+          <button
+            className={`whitespace-nowrap px-6 py-3 font-medium text-sm transition-colors ${activeTab === 'categories' ? 'border-b-2 border-blue-600 text-[#1e3a8a]' : 'text-slate-500 hover:text-slate-700'}`}
+            onClick={() => setActiveTab('categories')}
+          >
+            Quản lý Danh mục (Không gian)
+          </button>
+          <button
+            className={`whitespace-nowrap px-6 py-3 font-medium text-sm transition-colors ${activeTab === 'product-types' ? 'border-b-2 border-blue-600 text-[#1e3a8a]' : 'text-slate-500 hover:text-slate-700'}`}
+            onClick={() => setActiveTab('product-types')}
+          >
+            Dòng sản phẩm & Thuộc tính
+          </button>
+        </div>
+        
+        <div className="pb-2 pl-2">
+          <Link 
+            to="/admin/products"
+            className="flex items-center justify-center px-4 py-2.5 text-sm font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 hover:text-[#1e3a8a] rounded-lg transition-colors shadow-sm"
+          >
+            Sản phẩm
+          </Link>
+        </div>
       </div>
 
       {activeTab === 'categories' && <CategoryManager />}
@@ -414,6 +426,10 @@ function AttributeManager({ loai, label, danh_muc_ten }) {
   const [isAdding, setIsAdding] = useState(false);
   const [newTen, setNewTen] = useState('');
   const [newGiaTri, setNewGiaTri] = useState('');
+  
+  const [editId, setEditId] = useState(null);
+  const [editTen, setEditTen] = useState('');
+  const [editGiaTri, setEditGiaTri] = useState('');
 
   const fetchAttributes = async () => {
     try {
@@ -467,6 +483,34 @@ function AttributeManager({ loai, label, danh_muc_ten }) {
       }
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  const handleUpdate = async () => {
+    if (!editTen.trim()) return alert('Vui lòng nhập tên');
+    try {
+      const token = localStorage.getItem('token');
+      const payload = { loai, ten: editTen, gia_tri: editGiaTri };
+      if (danh_muc_ten) payload.loai_sp_ten = danh_muc_ten;
+
+      const res = await fetch(`${API_URL}/api/attributes/${editId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        fetchAttributes();
+        setEditId(null);
+      } else {
+        const err = await res.json();
+        alert(err.message || 'Lỗi cập nhật');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Lỗi cập nhật');
     }
   };
 
@@ -527,19 +571,54 @@ function AttributeManager({ loai, label, danh_muc_ten }) {
           </div>
         )}
         {options.map(opt => (
-          <div key={opt.id} className="flex justify-between items-center group bg-slate-50 hover:bg-slate-100 px-3 py-2 rounded-lg border border-slate-100 transition-colors">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-slate-700">{opt.ten}</span>
-              {opt.gia_tri && <span className="text-xs text-slate-500">({opt.gia_tri})</span>}
+          editId === opt.id ? (
+            <div key={opt.id} className="flex flex-col gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200 shadow-sm animate-in fade-in slide-in-from-top-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={editTen}
+                  onChange={e => setEditTen(e.target.value)}
+                  className="col-span-2 md:col-span-1 text-sm border-slate-300 rounded px-2 py-1.5 focus:border-blue-500 outline-none"
+                  placeholder="Tên"
+                  autoFocus
+                />
+                <input
+                  type="text"
+                  value={editGiaTri}
+                  onChange={e => setEditGiaTri(e.target.value)}
+                  className="col-span-2 md:col-span-1 text-sm border-slate-300 rounded px-2 py-1.5 focus:border-blue-500 outline-none"
+                  placeholder="Giá trị (tuỳ chọn)"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button onClick={() => setEditId(null)} className="px-3 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-medium transition-colors">Hủy</button>
+                <button onClick={handleUpdate} className="px-3 py-1 text-xs bg-[#1e3a8a] text-white hover:bg-blue-800 rounded font-bold transition-colors">Lưu</button>
+              </div>
             </div>
-            <button
-              onClick={() => handleDelete(opt.id, opt.ten)}
-              className="text-red-500 hover:text-red-700 opacity-0 group-hover:opacity-100 transition-opacity p-1 bg-white hover:bg-red-50 rounded shadow-sm"
-              title="Xoá dữ liệu này"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-            </button>
-          </div>
+          ) : (
+            <div key={opt.id} className="flex justify-between items-center group bg-slate-50 hover:bg-slate-100 px-3 py-2 rounded-lg border border-slate-100 transition-colors">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium text-slate-700">{opt.ten}</span>
+                {opt.gia_tri && <span className="text-xs text-slate-500">({opt.gia_tri})</span>}
+              </div>
+              <div className="flex opacity-0 group-hover:opacity-100 transition-opacity gap-1">
+                <button
+                  onClick={() => { setEditId(opt.id); setEditTen(opt.ten); setEditGiaTri(opt.gia_tri || ''); }}
+                  className="text-blue-500 hover:text-blue-700 p-1 bg-white hover:bg-blue-50 rounded shadow-sm"
+                  title="Sửa dữ liệu này"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                </button>
+                <button
+                  onClick={() => handleDelete(opt.id, opt.ten)}
+                  className="text-red-500 hover:text-red-700 p-1 bg-white hover:bg-red-50 rounded shadow-sm"
+                  title="Xoá dữ liệu này"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                </button>
+              </div>
+            </div>
+          )
         ))}
       </div>
     </div>

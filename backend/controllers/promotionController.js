@@ -156,6 +156,41 @@ export const getPublicPromotions = async (req, res) => {
   }
 };
 
+// GET /api/promotions/for-user (Khách hàng đã đăng nhập xem, kèm trạng thái đã sử dụng)
+export const getPromotionsForUser = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const today = new Date().toISOString().split('T')[0];
+    
+    // Lấy tất cả khuyến mãi công khai
+    const promos = await query(`
+      SELECT * FROM KhuyenMai 
+      WHERE (ngay_het_han IS NULL OR ngay_het_han >= ?) 
+      AND (ngay_bat_dau IS NULL OR ngay_bat_dau = '' OR ngay_bat_dau <= ?)
+      ORDER BY thoi_gian_tao DESC
+    `, [today, today]);
+
+    // Lấy các mã mà user đã sử dụng (đã có trong DonHang, không tính bị hủy)
+    const usedPromos = await query(`
+      SELECT ma_khuyen_mai FROM DonHang 
+      WHERE nguoi_dung_id = ? AND ma_khuyen_mai IS NOT NULL AND ma_khuyen_mai != '' AND trang_thai != 4
+    `, [userId]);
+
+    const usedCodes = new Set(usedPromos.map(p => p.ma_khuyen_mai.toUpperCase()));
+
+    // Đánh dấu is_used
+    const promosWithStatus = promos.map(p => ({
+      ...p,
+      is_used: usedCodes.has(p.ma_code.toUpperCase())
+    }));
+
+    res.json(promosWithStatus);
+  } catch (error) {
+    console.error('Lỗi lấy khuyến mãi cho user:', error);
+    res.status(500).json({ message: 'Lỗi server' });
+  }
+};
+
 // GET /api/promotions/public/:id
 export const getPublicPromotionById = async (req, res) => {
   try {

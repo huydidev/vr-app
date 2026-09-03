@@ -114,7 +114,11 @@ export default function Checkout() {
 
     const fetchVouchers = async () => {
       try {
-        const res = await fetch(`${API_URL}/api/promotions/public`);
+        const res = await fetch(`${API_URL}/api/promotions/for-user`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
         if (res.ok) {
           const data = await res.json();
           setVouchers(data);
@@ -541,31 +545,101 @@ export default function Checkout() {
             <div className="p-4 overflow-y-auto space-y-3 custom-scrollbar flex-1 bg-slate-50">
               {vouchers.length === 0 ? (
                 <div className="text-center text-slate-500 py-8 text-sm">Hiện chưa có mã giảm giá nào.</div>
-              ) : vouchers.map(v => {
-                const isValid = (!v.dieu_kien_don_hang || itemsTotal >= v.dieu_kien_don_hang);
-                const isSelected = selectedVoucherModal && selectedVoucherModal.id === v.id;
-                return (
-                  <div key={v.id} className={`flex border rounded-sm overflow-hidden bg-white shadow-sm ${!isValid ? 'opacity-50' : 'cursor-pointer'} ${isSelected ? 'border-red-500' : 'border-slate-200'}`} onClick={() => isValid && setSelectedVoucherModal(v)}>
-                    <div className="w-24 bg-gradient-to-br from-red-500 to-orange-500 flex flex-col justify-center items-center text-white p-2 border-r border-dashed border-slate-200">
-                      <span className="font-bold text-xl">{v.giam_gia}%</span>
-                      <span className="text-xs font-medium mt-1">Giảm</span>
-                    </div>
-                    <div className="flex-1 p-3 flex flex-col justify-center relative">
-                      <span className="font-bold text-slate-800 text-sm">{v.ma_code}</span>
-                       {/* Đã ẩn nội dung chi tiết voucher theo yêu cầu của user vì chiếm diện tích */}
-                       {/* <div className="text-slate-600 text-xs mt-1 voucher-desc-html" dangerouslySetInnerHTML={{ __html: v.noi_dung ? v.noi_dung.replace(/src="([^"]*?)\/uploads\//g, `src="${API_URL}/uploads/`) : '' }} /> */}
-                       {v.dieu_kien_don_hang > 0 && <span className="text-slate-500 text-xs mt-1">Đơn tối thiểu {v.dieu_kien_don_hang.toLocaleString('vi-VN')}đ</span>}
-                      {!isValid && <span className="text-red-500 text-xs mt-1 font-medium">Chưa đủ điều kiện</span>}
+              ) : (
+                <>
+                  {(() => {
+                    const today = new Date();
+                    today.setHours(0,0,0,0);
+                    
+                    const evaluatedVouchers = vouchers.map(v => {
+                      const isStarted = !v.ngay_bat_dau || new Date(v.ngay_bat_dau) <= today;
+                      const isNotExpired = !v.ngay_het_han || new Date(v.ngay_het_han) >= today;
+                      const hasQuantity = v.so_luong === 0 || v.so_luong >= 1;
+                      const isNotUsed = !v.is_used;
+                      
+                      const validItems = checkoutItems.filter(item => 
+                        (!v.ap_dung_cho_danh_muc || item.danh_muc === v.ap_dung_cho_danh_muc) &&
+                        (!v.dieu_kien_san_pham || item.gia >= v.dieu_kien_san_pham)
+                      );
+                      
+                      const hasValidItems = validItems.length > 0;
+                      const meetsMinOrder = !v.dieu_kien_don_hang || itemsTotal >= v.dieu_kien_don_hang;
+                      
+                      let invalidReason = "";
+                      if (!isNotUsed) invalidReason = "Bạn đã sử dụng mã này";
+                      else if (!isStarted) invalidReason = "Chưa đến ngày áp dụng";
+                      else if (!isNotExpired) invalidReason = "Đã hết hạn";
+                      else if (!hasQuantity) invalidReason = "Đã hết lượt sử dụng";
+                      else if (!hasValidItems) {
+                        if (v.ap_dung_cho_danh_muc) invalidReason = `Chỉ áp dụng cho: ${v.ap_dung_cho_danh_muc}`;
+                        else if (v.dieu_kien_san_pham) invalidReason = `SP phải từ ${v.dieu_kien_san_pham.toLocaleString('vi-VN')}đ`;
+                        else invalidReason = "Không có sản phẩm phù hợp";
+                      }
+                      else if (!meetsMinOrder) invalidReason = `Đơn tối thiểu ${v.dieu_kien_don_hang.toLocaleString('vi-VN')}đ`;
 
-                      <div className="absolute right-4 top-1/2 -translate-y-1/2">
-                        <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${isSelected ? 'border-red-500 bg-red-500' : 'border-slate-300'}`}>
-                          {isSelected && <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
-                        </div>
+                      const isValid = isNotUsed && isStarted && isNotExpired && hasQuantity && hasValidItems && meetsMinOrder;
+                      
+                      return { ...v, isValid, invalidReason };
+                    });
+
+                    const validVouchers = evaluatedVouchers.filter(v => v.isValid);
+                    const invalidVouchers = evaluatedVouchers.filter(v => !v.isValid);
+
+                    return (
+                      <div className="space-y-4">
+                        {validVouchers.length > 0 && (
+                          <div>
+                            <h4 className="text-sm font-bold text-slate-700 mb-2">Voucher có thể dùng</h4>
+                            <div className="space-y-3">
+                              {validVouchers.map(v => {
+                                const isSelected = selectedVoucherModal && selectedVoucherModal.id === v.id;
+                                return (
+                                  <div key={v.id} className={`flex border rounded-sm overflow-hidden bg-white shadow-sm cursor-pointer ${isSelected ? 'border-red-500' : 'border-slate-200'}`} onClick={() => setSelectedVoucherModal(v)}>
+                                    <div className="w-24 bg-gradient-to-br from-red-500 to-orange-500 flex flex-col justify-center items-center text-white p-2 border-r border-dashed border-slate-200 shrink-0">
+                                      <span className="font-bold text-xl">{v.giam_gia}%</span>
+                                      <span className="text-xs font-medium mt-1">Giảm</span>
+                                    </div>
+                                    <div className="flex-1 p-3 flex flex-col justify-center relative">
+                                      <span className="font-bold text-slate-800 text-sm">{v.ma_code}</span>
+                                      {v.dieu_kien_don_hang > 0 && <span className="text-slate-500 text-xs mt-1">Đơn tối thiểu {v.dieu_kien_don_hang.toLocaleString('vi-VN')}đ</span>}
+                                      {v.ap_dung_cho_danh_muc && <span className="text-blue-600 font-medium text-xs mt-0.5">Áp dụng: {v.ap_dung_cho_danh_muc}</span>}
+                                      <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                                        <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${isSelected ? 'border-red-500 bg-red-500' : 'border-slate-300'}`}>
+                                          {isSelected && <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {invalidVouchers.length > 0 && (
+                          <div>
+                            <h4 className="text-sm font-bold text-slate-500 mb-2 mt-4">Voucher chưa đủ điều kiện</h4>
+                            <div className="space-y-3 opacity-60 grayscale-[30%]">
+                              {invalidVouchers.map(v => (
+                                <div key={v.id} className="flex border rounded-sm overflow-hidden bg-slate-100 shadow-sm border-slate-200">
+                                  <div className="w-24 bg-slate-400 flex flex-col justify-center items-center text-white p-2 border-r border-dashed border-slate-300 shrink-0">
+                                    <span className="font-bold text-xl">{v.giam_gia}%</span>
+                                    <span className="text-xs font-medium mt-1">Giảm</span>
+                                  </div>
+                                  <div className="flex-1 p-3 flex flex-col justify-center relative">
+                                    <span className="font-bold text-slate-600 text-sm">{v.ma_code}</span>
+                                    <span className="text-red-500 text-xs mt-1 font-medium">{v.invalidReason}</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  </div>
-                );
-              })}
+                    );
+                  })()}
+                </>
+              )}
             </div>
 
             <div className="p-4 bg-white border-t border-slate-200 flex justify-end gap-3 shrink-0">
