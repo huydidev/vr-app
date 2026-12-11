@@ -1,4 +1,3 @@
-import sqlite3 from 'sqlite3';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -46,6 +45,7 @@ if (useTurso) {
   });
   console.log('Đã kết nối tới Turso Cloud SQLite.');
 } else {
+  const { default: sqlite3 } = await import('sqlite3');
   const dbPath = path.resolve(__dirname, '../../database.db');
   db = new sqlite3.Database(dbPath, (err) => {
     if (err) {
