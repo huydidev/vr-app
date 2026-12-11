@@ -18,6 +18,9 @@ import warrantyRoutes from './routes/warrantyRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import importRoutes from './routes/importRoutes.js';
 import { execute, query } from './config/db.js';
+import { initBaseDatabase } from './config/initDb.js';
+
+await initBaseDatabase();
 
 query("SELECT name FROM sqlite_master WHERE type='table'").then(rows => {
   console.log("====== TABLES IN DB ======");
